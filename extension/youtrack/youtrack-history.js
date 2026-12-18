@@ -1,11 +1,115 @@
 // Session-persisted report snapshots. No API or disk storage access.
 document.addEventListener('DOMContentLoaded', () => {
   const HISTORY_KEY = 'youtrackReportHistory';
+  const SESSION_ID_KEY = 'youtrackHistorySessionId';
+  const DB_NAME = 'youtrackReportHistoryDb';
+  const STORE_NAME = 'reports';
   const MAX_HISTORY = 12;
   const reports = [];
   let last = null;
   let active = null;
   let restoring = false;
+  let hydrated = false;
+  let currentSessionId = null;
+  let saveQueue = Promise.resolve();
+
+  function newSessionId() {
+    return typeof crypto?.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+
+  async function getSessionId() {
+    try {
+      if (chrome.storage?.session) {
+        const stored = await chrome.storage.session.get(SESSION_ID_KEY);
+        if (stored?.[SESSION_ID_KEY]) return { sessionId: stored[SESSION_ID_KEY], isNew: false };
+        const sessionId = newSessionId();
+        await chrome.storage.session.set({ [SESSION_ID_KEY]: sessionId });
+        return { sessionId, isNew: true };
+      }
+    } catch {}
+    try {
+      const existing = sessionStorage.getItem(SESSION_ID_KEY);
+      if (existing) return { sessionId: existing, isNew: false };
+      const sessionId = newSessionId();
+      sessionStorage.setItem(SESSION_ID_KEY, sessionId);
+      return { sessionId, isNew: true };
+    } catch {}
+    return { sessionId: newSessionId(), isNew: true };
+  }
+
+  function openHistoryDb() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') {
+        reject(new Error('IndexedDB unavailable'));
+        return;
+      }
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('IndexedDB open error'));
+    });
+  }
+
+  async function readReportsFromDb(sessionId) {
+    const db = await openHistoryDb();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => {
+          const all = Array.isArray(req.result) ? req.result : [];
+          resolve(
+            all
+              .filter((r) => r && r.sessionId === sessionId)
+              .sort((a, b) => (a.savedAt || 0) - (b.savedAt || 0))
+          );
+        };
+        req.onerror = () => reject(req.error || new Error('IndexedDB read error'));
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  async function writeReportsToDb(sessionId, items) {
+    const db = await openHistoryDb();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        store.clear();
+        for (const item of items) {
+          store.put({ ...item, sessionId });
+        }
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('IndexedDB write error'));
+        tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'));
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  async function clearReportsDb() {
+    const db = await openHistoryDb();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('IndexedDB clear error'));
+      });
+    } finally {
+      db.close();
+    }
+  }
 
   const aside = document.createElement('aside');
   aside.id = 'youtrack-history';
@@ -67,6 +171,7 @@ document.addEventListener('DOMContentLoaded', () => {
     reports.length = 0;
     active = null;
     last = null;
+    try { await clearReportsDb(); } catch {}
     try { await chrome.storage.session?.remove(HISTORY_KEY); } catch {}
     aside.querySelector('.history-status').textContent = 'История очищена.';
     paint();
@@ -84,22 +189,21 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   function serializeReports() {
-    return reports.map(({ id, label, savedAt, data, teams, config, explicit, capacity, values, projects, loadedProjects }) => ({
-      id, label, savedAt, data, teams, config, explicit, capacity, values, projects, loadedProjects
+    return reports.map(({ id, label, savedAt, model, data, teams, config, explicit, capacity, values, projects, loadedProjects }) => ({
+      id, label, savedAt, model, data, teams, config, explicit, capacity, values, projects, loadedProjects
     }));
   }
 
-  async function saveToSession() {
-    if (!chrome.storage?.session) return;
-    let list = serializeReports();
-    while (list.length > 0) {
-      try {
-        await chrome.storage.session.set({ [HISTORY_KEY]: list });
-        return;
-      } catch {
-        list = list.slice(1);
+  function saveToSession() {
+    const snapshot = serializeReports();
+    saveQueue = saveQueue.catch(() => {}).then(async () => {
+      if (!currentSessionId) {
+        const session = await getSessionId();
+        currentSessionId = session.sessionId;
       }
-    }
+      await writeReportsToDb(currentSessionId, snapshot);
+    }).catch(() => {});
+    return saveQueue;
   }
 
   function paint() {
@@ -121,7 +225,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function capture() {
-    if (restoring || typeof lastComputed === 'undefined' || !lastComputed) return;
+    if (!hydrated || restoring || typeof lastComputed === 'undefined' || !lastComputed) return;
     if (lastComputed === last) {
       if (active) {
         active.capacity = structuredClone(capacityStore);
@@ -230,13 +334,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function hydrateFromSession() {
     try {
-      const stored = await chrome.storage.session?.get(HISTORY_KEY);
-      const list = Array.isArray(stored?.[HISTORY_KEY]) ? stored[HISTORY_KEY] : [];
-      if (list.length) {
-        reports.push(...list.slice(-MAX_HISTORY));
-        paint();
+      const { sessionId, isNew } = await getSessionId();
+      currentSessionId = sessionId;
+      try { await chrome.storage.session?.remove(HISTORY_KEY); } catch {}
+      if (isNew) {
+        await clearReportsDb();
+      } else {
+        const list = await readReportsFromDb(currentSessionId);
+        if (list.length) {
+          reports.push(...list.slice(-MAX_HISTORY));
+        }
       }
-    } catch {}
+    } catch {} finally {
+      hydrated = true;
+      paint();
+    }
   }
 
   const container = document.getElementById('tableContainer');

@@ -30,7 +30,7 @@ const DEFAULT_FIELD_CONFIG = {
     values: {
       feature: ['Фича'],
       tech: ['Техническая', 'Техдолг'],
-      bug: ['Bug'],
+      bug: ['Баг', 'Bug'],
       works: ['Работы']
     }
   },

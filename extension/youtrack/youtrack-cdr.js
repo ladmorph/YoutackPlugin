@@ -7,7 +7,7 @@
   const DEFAULTS = Object.freeze({ tag: 'Pasha', field: 'Разработчик', projects: [] });
   const AUTHOR = '[автор тега]';
   const EMPTY = '— не указано —';
-  const PAGE = 200, ISSUE_CHUNK = 40, MAX_PAGES = 1500;
+  const PAGE = 400, ISSUE_CHUNK = 40, MAX_PAGES = 1500;
   const norm = value => String(value ?? '').trim().toLocaleLowerCase('ru');
 
   // ---------- чистая логика (без DOM), экспортируется для тестов ----------
@@ -211,6 +211,12 @@
     try {
       setStatus('Читаю историю тегов…');
       const params = { categories: 'TagsCategory', fields: 'id,timestamp,author(id,login,fullName),added(id,name),target(id,idReadable,project(id,name,shortName))' };
+      const selectedProjects = state.projects.filter(p => state.selected.has(p.id));
+      const projectTokens = selectedProjects
+        .map(p => (p.shortName || p.name || '').trim())
+        .filter(Boolean)
+        .map(v => (/^[A-Za-z0-9_-]+$/.test(v) ? v : `{${v.replace(/[{}]/g, '')}}`));
+      if (projectTokens.length) params.issueQuery = `project: ${projectTokens.join(', ')}`;
       if (from) params.start = Date.parse(`${from}T00:00:00Z`);
       const activities = await pages('/api/activities', params, signal, (page, count) => setStatus(`История тегов: страниц ${page}, событий ${count}…`));
       const tagged = collectTagged(activities, tag, state.selected);
