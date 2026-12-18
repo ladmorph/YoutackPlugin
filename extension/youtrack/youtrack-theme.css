@@ -1,0 +1,1822 @@
+@view-transition {
+  navigation: auto;
+}
+
+/* Minimalist dark-first Zinc/Indigo theme + 4K fluid scaling (inspired by virtual-room-downloader) */
+:root {
+  color-scheme: dark;
+  --font-sans: 'Inter', 'Segoe UI Variable Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+
+  --bg: #09090b;
+  --bg-glow: radial-gradient(ellipse 80% 50% at 50% -15%, rgba(99, 102, 241, 0.1), transparent 70%);
+  --surface: #111114;
+  --surface-2: #17171b;
+  --surface-hover: #1e1e24;
+  --surface-input: #0d0d10;
+
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-focus: rgba(255, 255, 255, 0.34);
+
+  --text: #f4f4f6;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+
+  --primary: #fafafa;
+  --primary-hover: #ffffff;
+  --primary-fg: #09090b;
+
+  --accent: #6366f1;
+  --accent-soft: rgba(99, 102, 241, 0.14);
+  --accent-border: rgba(99, 102, 241, 0.34);
+  --accent-text: #a5b4fc;
+
+  --ok: #22c55e;
+  --ok-soft: rgba(34, 197, 94, 0.12);
+  --ok-border: rgba(34, 197, 94, 0.28);
+  --ok-text: #86efac;
+
+  --warn: #eab308;
+  --warn-soft: rgba(234, 179, 8, 0.12);
+  --warn-border: rgba(234, 179, 8, 0.3);
+  --warn-text: #fde047;
+
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.12);
+  --danger-border: rgba(239, 68, 68, 0.32);
+  --danger-text: #fca5a5;
+
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+  --shadow-dialog: 0 24px 64px -12px rgba(0, 0, 0, 0.78);
+
+  --radius-lg: 1.05rem;
+  --radius-md: 0.75rem;
+  --radius-sm: 0.55rem;
+  --radius-pill: 999px;
+
+  --yt-accent: var(--accent);
+  --yt-blue: var(--accent-text);
+  --yt-blue-hover: var(--primary);
+  --yt-line: var(--border);
+  --yt-bg: var(--bg);
+  --yt-text: var(--text);
+  --yt-ink: var(--text);
+  --yt-muted: var(--text-secondary);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fafafa;
+  --bg-glow: radial-gradient(ellipse 80% 50% at 50% -15%, rgba(99, 102, 241, 0.06), transparent 70%);
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --surface-hover: #ececef;
+  --surface-input: #f8f8fa;
+
+  --border: rgba(9, 9, 11, 0.08);
+  --border-strong: rgba(9, 9, 11, 0.15);
+  --border-focus: rgba(9, 9, 11, 0.42);
+
+  --text: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
+
+  --primary: #18181b;
+  --primary-hover: #27272a;
+  --primary-fg: #fafafa;
+
+  --accent: #4f46e5;
+  --accent-soft: rgba(79, 70, 229, 0.1);
+  --accent-border: rgba(79, 70, 229, 0.28);
+  --accent-text: #4338ca;
+
+  --ok: #16a34a;
+  --ok-soft: rgba(22, 163, 74, 0.1);
+  --ok-border: rgba(22, 163, 74, 0.28);
+  --ok-text: #15803d;
+
+  --warn: #ca8a04;
+  --warn-soft: rgba(202, 138, 4, 0.1);
+  --warn-border: rgba(202, 138, 4, 0.28);
+  --warn-text: #a16207;
+
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.08);
+  --danger-border: rgba(220, 38, 38, 0.28);
+  --danger-text: #b91c1c;
+
+  --shadow-card: 0 1px 2px rgba(9, 9, 11, 0.04), 0 8px 24px -12px rgba(9, 9, 11, 0.08);
+  --shadow-dialog: 0 24px 64px -12px rgba(9, 9, 11, 0.22);
+
+  --yt-blue: var(--accent);
+}
+
+/* 4K fluid typography scale: ~16px @ 1080p -> ~18px @ 1440p -> 20px @ 4K */
+html {
+  font-family: var(--font-sans);
+  font-size: clamp(14px, 0.32vw + 10px, 20px);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body.youtrack-shared-page {
+  box-sizing: border-box;
+  margin: 0;
+  min-height: 100vh;
+  padding: 0 0 2.5rem;
+  background-color: var(--bg);
+  background-image: var(--bg-glow);
+  background-repeat: no-repeat;
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+body.youtrack-shared-page *,
+body.youtrack-shared-page *::before,
+body.youtrack-shared-page *::after {
+  box-sizing: border-box;
+}
+
+body.youtrack-shared-page :focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+body.youtrack-shared-page ::selection {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+/* Wide fluid container for 1080p..4K */
+body.youtrack-shared-page > .panel,
+body.youtrack-shared-page > .app-header,
+body.youtrack-shared-page > #report-view,
+body.youtrack-shared-page > .cdr-main,
+body.youtrack-shared-page > #reference-network,
+body.youtrack-shared-page > .yt-tabs,
+body.youtrack-shared-page .yt-main-stack {
+  width: min(92rem, calc(100% - 3.5rem));
+  max-width: none;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.yt-setup-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.15rem;
+  align-items: start;
+  margin-bottom: 1.25rem;
+}
+
+.yt-setup-grid > .panel {
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.yt-setup-grid .yt-row {
+  margin-top: 0.9rem;
+}
+
+/* Slim frosted sticky header */
+body.youtrack-shared-page .youtrack-shared-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  min-height: 4rem;
+  padding: 0.75rem max(1.75rem, calc((100vw - 92rem) / 2));
+  margin-bottom: 1.5rem;
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.youtrack-shared-header .brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.youtrack-shared-header .brand-mark {
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 0.6rem;
+  background: var(--primary);
+  color: var(--primary-fg);
+  font-weight: 800;
+  font-size: 1rem;
+  flex: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+body.youtrack-shared-page .youtrack-shared-header .brand-eyebrow {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+  line-height: 1.2;
+}
+
+body.youtrack-shared-page .youtrack-shared-header h1 {
+  font-size: 1.35rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text);
+  margin: 0.1rem 0;
+}
+
+body.youtrack-shared-page .youtrack-shared-header p {
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+body.youtrack-shared-page .youtrack-shared-header .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+body.youtrack-shared-page .youtrack-shared-header button,
+body.youtrack-shared-page .history-open-button {
+  min-height: 2.15rem;
+  padding: 0.38rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 550;
+  line-height: 1.3;
+  box-shadow: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+body.youtrack-shared-page .youtrack-shared-header button:hover,
+body.youtrack-shared-page .history-open-button:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-focus);
+  color: var(--text);
+  transform: none;
+}
+
+body.youtrack-shared-page .history-open-button[aria-expanded='true'] {
+  background: var(--primary);
+  color: var(--primary-fg);
+  border-color: var(--primary);
+}
+
+#youtrack-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  min-width: 2.15rem;
+  padding: 0 !important;
+}
+
+#youtrack-theme-toggle svg {
+  width: 1rem;
+  height: 1rem;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Panels & cards */
+body.youtrack-shared-page .panel,
+body.youtrack-shared-page .project-block,
+body.youtrack-shared-page .upload-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 1.35rem 1.5rem;
+  margin-bottom: 1.25rem;
+  color: var(--text);
+}
+
+body.youtrack-shared-page .panel-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+body.youtrack-shared-page h1,
+body.youtrack-shared-page h2,
+body.youtrack-shared-page h3,
+body.youtrack-shared-page h4 {
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+body.youtrack-shared-page .panel h2,
+body.youtrack-shared-page .panel h3,
+body.youtrack-shared-page .panel-header-row h3,
+body.youtrack-shared-page #chartPanel h3,
+body.youtrack-shared-page .modal-box h3 {
+  font-size: 1.05rem;
+  font-weight: 650;
+  margin-top: 0;
+}
+
+body.youtrack-shared-page label,
+body.youtrack-shared-page .yt-field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+body.youtrack-shared-page .hint,
+body.youtrack-shared-page .subtitle,
+body.youtrack-shared-page .breakdown-sum,
+body.youtrack-shared-page .detail-title,
+body.youtrack-shared-page .dropzone-sub,
+body.youtrack-shared-page #ytPresetHint {
+  color: var(--text-secondary) !important;
+  font-size: 0.8rem !important;
+}
+
+body.youtrack-shared-page .status,
+body.youtrack-shared-page .yt-status-line {
+  color: var(--text-secondary) !important;
+  font-size: 0.82rem !important;
+}
+
+body.youtrack-shared-page .yt-chip-empty {
+  font-size: 0.84rem;
+}
+
+body.youtrack-shared-page .error {
+  color: var(--danger-text);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.85rem;
+  font-size: 0.84rem;
+}
+
+body.youtrack-shared-page .error:empty {
+  display: none;
+}
+
+/* Inputs & date controls */
+body.youtrack-shared-page input[type='text'],
+body.youtrack-shared-page input[type='date'],
+body.youtrack-shared-page input[type='number'],
+body.youtrack-shared-page input[type='search'],
+body.youtrack-shared-page select,
+body.youtrack-shared-page .yt-date-btn,
+body.youtrack-shared-page .cdr-grid input,
+body.youtrack-shared-page .cdr-toolbar input {
+  background: var(--surface-input);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  min-height: 2.3rem;
+  padding: 0.42rem 0.75rem;
+  font-size: 0.86rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+body.youtrack-shared-page .yt-date-btn {
+  height: auto;
+  min-height: 2.3rem;
+  min-width: 9rem;
+  font-size: 0.86rem;
+  padding-right: 2.1rem;
+  background-color: var(--surface-input);
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 0.95rem 0.95rem;
+}
+
+body.youtrack-shared-page input:focus,
+body.youtrack-shared-page select:focus,
+body.youtrack-shared-page .yt-date-btn:hover,
+body.youtrack-shared-page .yt-date-btn:focus,
+body.youtrack-shared-page .yt-date-btn.yt-date-open {
+  background-color: var(--surface-input);
+  color: var(--text);
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* Buttons */
+body.youtrack-shared-page button,
+body.youtrack-shared-page .export-btn,
+body.youtrack-shared-page .yt-actions button {
+  height: auto;
+  min-height: 2.3rem;
+  padding: 0.42rem 0.95rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.86rem;
+  font-weight: 550;
+  line-height: 1.35;
+  box-shadow: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
+}
+
+body.youtrack-shared-page button:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-focus);
+  color: var(--text);
+}
+
+body.youtrack-shared-page .reference-tour [data-next] {
+  background: var(--primary) !important;
+  color: var(--primary-fg) !important;
+  border: 1px solid var(--primary) !important;
+  font-weight: 600;
+}
+
+body.youtrack-shared-page .reference-tour [data-next]:hover:not(:disabled) {
+  background: var(--primary-hover) !important;
+}
+
+body.youtrack-shared-page .reference-tour [data-back],
+body.youtrack-shared-page .reference-tour .tour-close,
+body.youtrack-shared-page #applyReportBtn,
+body.youtrack-shared-page .modal-actions button:not(.export-btn) {
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border-strong) !important;
+}
+
+body.youtrack-shared-page .reference-tour [data-back]:hover:not(:disabled),
+body.youtrack-shared-page .reference-tour .tour-close:hover:not(:disabled),
+body.youtrack-shared-page #applyReportBtn:hover:not(:disabled),
+body.youtrack-shared-page .modal-actions button:not(.export-btn):hover:not(:disabled) {
+  background: var(--surface-hover) !important;
+  border-color: var(--border-focus) !important;
+}
+
+body.youtrack-shared-page .btn-danger {
+  background: var(--danger-soft) !important;
+  border: 1px solid var(--danger-border) !important;
+  color: var(--danger-text) !important;
+}
+
+body.youtrack-shared-page .btn-danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.22) !important;
+}
+
+body.youtrack-shared-page button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+body.youtrack-shared-page #ytFetchBtn,
+body.youtrack-shared-page #ytApplyPresetBtn,
+body.youtrack-shared-page #ytSavePresetBtn,
+body.youtrack-shared-page .build-btn,
+body.youtrack-shared-page .yt-btn-primary,
+body.youtrack-shared-page .cdr-actions .build-btn {
+  background: var(--primary) !important;
+  color: var(--primary-fg) !important;
+  border: 1px solid var(--primary) !important;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+}
+
+body.youtrack-shared-page #ytFetchBtn:hover:not(:disabled),
+body.youtrack-shared-page #ytApplyPresetBtn:hover:not(:disabled),
+body.youtrack-shared-page #ytSavePresetBtn:hover:not(:disabled),
+body.youtrack-shared-page .build-btn:hover:not(:disabled),
+body.youtrack-shared-page .yt-btn-primary:hover:not(:disabled),
+body.youtrack-shared-page .cdr-actions .build-btn:hover:not(:disabled) {
+  background: var(--primary-hover) !important;
+  transform: none;
+}
+
+body.youtrack-shared-page #ytCaptureBtn,
+body.youtrack-shared-page .export-btn,
+body.youtrack-shared-page button.secondary,
+body.youtrack-shared-page button.quiet,
+body.youtrack-shared-page .cdr-actions button:not(.build-btn),
+body.youtrack-shared-page .cdr-toolbar button,
+body.youtrack-shared-page #cdr-connect {
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border-strong) !important;
+}
+
+body.youtrack-shared-page #ytCaptureBtn:hover:not(:disabled),
+body.youtrack-shared-page .export-btn:hover,
+body.youtrack-shared-page button.secondary:hover:not(:disabled),
+body.youtrack-shared-page button.quiet:hover:not(:disabled),
+body.youtrack-shared-page .cdr-actions button:not(.build-btn):hover:not(:disabled),
+body.youtrack-shared-page .cdr-toolbar button:hover:not(:disabled),
+body.youtrack-shared-page #cdr-connect:hover:not(:disabled) {
+  background: var(--surface-hover) !important;
+  border-color: var(--border-focus) !important;
+  color: var(--text) !important;
+  transform: none;
+}
+
+body.youtrack-shared-page button:disabled {
+  background: var(--surface-2) !important;
+  border-color: var(--border) !important;
+  color: var(--text-muted) !important;
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* Chips */
+body.youtrack-shared-page .yt-chip {
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  min-height: 2rem;
+  padding: 0.3rem 0.78rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+body.youtrack-shared-page .yt-chip:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+body.youtrack-shared-page .yt-chip.selected {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-border) !important;
+  color: var(--accent-text) !important;
+}
+
+body.youtrack-shared-page .yt-links a,
+body.youtrack-shared-page details.yt-log-details summary,
+body.youtrack-shared-page .yt-issue-link,
+body.youtrack-shared-page .cdr-issues a,
+body.youtrack-shared-page .metric-link {
+  color: var(--accent-text);
+  font-size: 0.8rem;
+}
+
+body.youtrack-shared-page .yt-log {
+  font-size: 0.78rem;
+}
+
+body.youtrack-shared-page .yt-log,
+body.youtrack-shared-page .yt-preset-creator {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+}
+
+body.youtrack-shared-page .yt-preset-creator summary,
+body.youtrack-shared-page .yt-preset-summary,
+body.youtrack-shared-page .table-legend summary {
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 550;
+  cursor: pointer;
+  user-select: none;
+}
+
+body.youtrack-shared-page .yt-preset-summary:hover,
+body.youtrack-shared-page .table-legend summary:hover {
+  color: var(--text);
+}
+
+body.youtrack-shared-page .table-legend {
+  margin: 0.25rem 0 1rem;
+  padding: 0.65rem 0.9rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+body.youtrack-shared-page .table-legend .hint {
+  margin: 0.55rem 0 0 !important;
+}
+
+body.youtrack-shared-page #projectChart svg {
+  max-height: 26rem;
+}
+
+body.youtrack-shared-page .yt-preset-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+}
+
+body.youtrack-shared-page .yt-preset-row .meta,
+body.youtrack-shared-page .yt-chip-empty {
+  color: var(--text-muted);
+}
+
+/* Dropzones (preset JSON file pickers) */
+body.youtrack-shared-page .upload-grid {
+  gap: 0.75rem;
+}
+
+body.youtrack-shared-page .dropzone {
+  min-height: 4.5rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-input);
+  grid-template-columns: 2.4rem 1fr;
+  column-gap: 0.85rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+body.youtrack-shared-page .dropzone:hover,
+body.youtrack-shared-page .dropzone:has(input:focus) {
+  border-color: var(--accent);
+  background: var(--surface-hover);
+  box-shadow: none;
+}
+
+body.youtrack-shared-page .dropzone:has(.status:not(:empty)) {
+  border-style: solid;
+  border-color: var(--ok-border);
+  background: var(--ok-soft);
+}
+
+body.youtrack-shared-page .dropzone-icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  color: var(--accent-text);
+}
+
+body.youtrack-shared-page .dropzone-icon::after {
+  content: '+';
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+body.youtrack-shared-page .dropzone:has(.status:not(:empty)) .dropzone-icon {
+  background: var(--ok-soft);
+  border-color: var(--ok-border);
+  color: var(--ok-text);
+}
+
+body.youtrack-shared-page .dropzone:has(.status:not(:empty)) .dropzone-icon::after {
+  content: '✓';
+  font-size: 1rem;
+}
+
+body.youtrack-shared-page .dropzone-title {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+body.youtrack-shared-page .dropzone .status {
+  color: var(--ok-text) !important;
+  font-weight: 600;
+}
+
+/* Calendar popup */
+body.youtrack-shared-page .yt-cal-popup {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-dialog);
+  color: var(--text);
+  width: 16.5rem;
+  padding: 0.75rem;
+  font-size: 0.84rem;
+}
+
+body.youtrack-shared-page .yt-cal-title,
+body.youtrack-shared-page .yt-cal-day {
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+body.youtrack-shared-page .yt-cal-day {
+  height: 2rem;
+}
+
+body.youtrack-shared-page .yt-cal-weekdays span {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+body.youtrack-shared-page .yt-cal-nav {
+  background: var(--surface-2);
+  color: var(--text);
+  width: 1.85rem;
+  height: 1.85rem;
+  min-height: 1.85rem;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+body.youtrack-shared-page .yt-cal-nav:hover,
+body.youtrack-shared-page .yt-cal-day:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+body.youtrack-shared-page .yt-cal-day.today {
+  color: var(--accent-text);
+}
+
+body.youtrack-shared-page .yt-cal-day.selected {
+  background: var(--primary);
+  color: var(--primary-fg);
+}
+
+/* Tables */
+body.youtrack-shared-page .project-block {
+  padding: 0;
+  overflow-x: auto;
+  margin-bottom: 1.25rem;
+  border-radius: var(--radius-lg);
+}
+
+body.youtrack-shared-page .project-header {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 3.1rem;
+  padding: 0.85rem 1.25rem;
+  margin: 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+body.youtrack-shared-page .project-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+
+body.youtrack-shared-page .project-title {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+body.youtrack-shared-page .project-badge {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-pill);
+  padding: 0.16rem 0.62rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+body.youtrack-shared-page td.count .pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.85rem;
+  height: 1.65rem;
+  padding: 0 0.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 1px solid var(--accent-border);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+body.youtrack-shared-page table.main,
+body.youtrack-shared-page table.detail,
+body.youtrack-shared-page table.breakdown,
+body.youtrack-shared-page .modal-box table,
+body.youtrack-shared-page .cdr-table,
+body.youtrack-shared-page #reference-network table,
+body.youtrack-shared-page #history-comparison table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--text);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+body.youtrack-shared-page td.capacity input {
+  width: 4.4rem;
+  height: auto;
+  min-height: 2rem;
+  padding: 0.25rem 0.45rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  text-align: center;
+}
+
+body.youtrack-shared-page table.main thead tr.col-header th,
+body.youtrack-shared-page table.breakdown th,
+body.youtrack-shared-page .cdr-table th,
+body.youtrack-shared-page #reference-network th,
+body.youtrack-shared-page #history-comparison th {
+  position: static;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-strong);
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 0.7rem 0.9rem;
+}
+
+body.youtrack-shared-page table.main thead tr.col-header th:first-child,
+body.youtrack-shared-page table.main tbody td:first-child {
+  padding-left: 1.25rem;
+  text-align: left;
+}
+
+body.youtrack-shared-page table.main thead tr.col-header th:last-child,
+body.youtrack-shared-page table.main tbody td:last-child {
+  padding-right: 1.25rem;
+}
+
+body.youtrack-shared-page table.main tbody td,
+body.youtrack-shared-page table.detail td,
+body.youtrack-shared-page table.breakdown td,
+body.youtrack-shared-page .cdr-table td,
+body.youtrack-shared-page #reference-network td,
+body.youtrack-shared-page #history-comparison td {
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.78rem 0.9rem;
+  vertical-align: middle;
+}
+
+body.youtrack-shared-page table.main tbody tr:last-child td {
+  border-bottom: none;
+}
+
+body.youtrack-shared-page table.main tbody tr.team-row:hover,
+body.youtrack-shared-page .cdr-table tbody tr:hover {
+  background: var(--surface-hover);
+}
+
+body.youtrack-shared-page table.main tbody tr.team-row.expanded {
+  background: var(--surface-2);
+}
+
+body.youtrack-shared-page td.teamname,
+body.youtrack-shared-page table.detail td.login {
+  display: table-cell;
+  vertical-align: middle;
+  white-space: nowrap;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text);
+}
+
+body.youtrack-shared-page td.teamname .chev {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+body.youtrack-shared-page .team-avatar,
+body.youtrack-shared-page .member-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-right: 0.55rem;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 1px solid var(--accent-border);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+body.youtrack-shared-page .member-avatar {
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+}
+
+body.youtrack-shared-page td.biz-cell {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none !important;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+body.youtrack-shared-page td.biz-cell:hover {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  text-decoration: none !important;
+}
+
+body.youtrack-shared-page .detail-wrap,
+body.youtrack-shared-page .cdr-detail td,
+body.youtrack-shared-page table.breakdown tfoot td {
+  background: var(--surface-2);
+}
+
+body.youtrack-shared-page .detail-wrap {
+  padding: 0.9rem 1.25rem 1.1rem 2.75rem;
+  border-left: 3px solid var(--accent);
+}
+
+body.youtrack-shared-page table.detail th {
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+  padding: 0.55rem 0.85rem;
+}
+
+body.youtrack-shared-page td.util span.util {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.5rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+body.youtrack-shared-page .util-ok {
+  background: var(--ok-soft);
+  color: var(--ok-text);
+  border: 1px solid var(--ok-border);
+}
+
+body.youtrack-shared-page .util-warn {
+  background: var(--warn-soft);
+  color: var(--warn-text);
+  border: 1px solid var(--warn-border);
+}
+
+body.youtrack-shared-page .util-over {
+  background: var(--danger-soft);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
+}
+
+/* Modals & dialogs */
+body.youtrack-shared-page .modal-overlay {
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(6px);
+}
+
+body.youtrack-shared-page .modal-box,
+body.youtrack-shared-page .reference-tour {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-dialog);
+}
+
+body.youtrack-shared-page .modal-close {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+body.youtrack-shared-page .modal-close:hover {
+  background: var(--surface-hover);
+}
+
+/* Left rail navigation */
+body.youtrack-shared-page.with-rail {
+  padding-left: 14.5rem;
+}
+
+body.youtrack-shared-page.with-rail.rail-hidden {
+  padding-left: 0;
+}
+
+body.youtrack-shared-page.with-rail {
+  padding-left: 14.5rem;
+  transition: padding-left 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.youtrack-shared-page.with-rail.rail-hidden {
+  padding-left: 0;
+}
+
+body.youtrack-shared-page.rail-init,
+body.youtrack-shared-page.rail-init #youtrack-rail {
+  transition: none !important;
+}
+
+body.youtrack-shared-page #youtrack-rail {
+  width: 14.5rem;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  box-shadow: none;
+  padding: 1rem 0.85rem;
+  opacity: 1;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, visibility 0.3s ease;
+}
+
+body.youtrack-shared-page.rail-hidden #youtrack-rail {
+  opacity: 0;
+}
+
+body.youtrack-shared-page .rail-title {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+}
+
+body.youtrack-shared-page .rail-collapse {
+  color: var(--text-secondary);
+}
+
+body.youtrack-shared-page .rail-collapse:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+body.youtrack-shared-page #youtrack-rail .reference-nav a,
+body.youtrack-shared-page #youtrack-rail .reference-nav button {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  min-height: 2.3rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.86rem;
+  font-weight: 500;
+}
+
+body.youtrack-shared-page #youtrack-rail .reference-nav a:hover:not([aria-disabled='true']),
+body.youtrack-shared-page #youtrack-rail .reference-nav button:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+body.youtrack-shared-page #youtrack-rail .reference-nav [aria-current='page'] {
+  background: var(--primary);
+  color: var(--primary-fg);
+  border-color: var(--primary);
+  font-weight: 600;
+}
+
+body.youtrack-shared-page #youtrack-rail-open {
+  position: static;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+  width: 2.15rem;
+  min-width: 2.15rem;
+  min-height: 2.15rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+body.youtrack-shared-page.with-rail:not(.rail-hidden) #youtrack-rail-open {
+  display: none;
+}
+
+/* History drawer */
+body.youtrack-shared-page .history-backdrop {
+  display: block !important;
+  opacity: 0;
+  pointer-events: none;
+  background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(4px);
+  transition: opacity 0.28s ease;
+}
+
+body.youtrack-shared-page .history-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+body.youtrack-shared-page #youtrack-history {
+  width: 21rem;
+  background: var(--surface);
+  border-left: 1px solid var(--border-strong);
+  color: var(--text);
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.3s ease;
+}
+
+body.youtrack-shared-page .history-head {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+body.youtrack-shared-page .history-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+body.youtrack-shared-page .history-clear {
+  min-height: 1.75rem !important;
+  padding: 0.2rem 0.55rem !important;
+  font-size: 0.74rem !important;
+  background: var(--surface-2) !important;
+  color: var(--text-secondary) !important;
+  border: 1px solid var(--border) !important;
+}
+
+body.youtrack-shared-page .history-clear:hover {
+  background: var(--surface-hover) !important;
+  color: var(--text) !important;
+}
+
+body.youtrack-shared-page #youtrack-history h2,
+body.youtrack-shared-page #youtrack-history .history-note,
+body.youtrack-shared-page .history-entry small {
+  color: var(--text-secondary);
+}
+
+body.youtrack-shared-page .history-entry {
+  border-bottom: 1px solid var(--border);
+}
+
+body.youtrack-shared-page .history-entry button {
+  background: var(--surface-2) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+}
+
+body.youtrack-shared-page .history-entry button[aria-pressed='true'] {
+  background: var(--accent-soft) !important;
+  color: var(--accent-text) !important;
+  border-color: var(--accent-border) !important;
+}
+
+/* Sensor cards */
+body.youtrack-shared-page .sensor-project > h3,
+body.youtrack-shared-page #history-comparison h3 {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+body.youtrack-shared-page .sensor-project details,
+body.youtrack-shared-page .sensor-metric {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+body.youtrack-shared-page .sensor-metric p {
+  color: var(--text-secondary);
+}
+
+/* Smooth page & UI micro-animations */
+@keyframes ytPageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+body.youtrack-shared-page > main,
+body.youtrack-shared-page > .panel,
+body.youtrack-shared-page > #report-view {
+  animation: ytPageEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.youtrack-shared-page.yt-page-leaving {
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+@keyframes ytFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ytPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes ytFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ytBarGrow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes ytPulse {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 0.4; }
+}
+
+body.youtrack-shared-page .panel,
+body.youtrack-shared-page .project-block {
+  animation: ytFadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.youtrack-shared-page .detail-wrap {
+  animation: ytFadeSlideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.youtrack-shared-page .modal-overlay.open {
+  animation: ytFadeIn 0.16s ease both;
+}
+
+body.youtrack-shared-page .modal-overlay.open .modal-box,
+body.youtrack-shared-page .reference-tour[open],
+body.youtrack-shared-page .yt-cal-popup {
+  animation: ytPopIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.youtrack-shared-page details[open] > *:not(summary) {
+  animation: ytFadeIn 0.18s ease both;
+}
+
+body.youtrack-shared-page .yt-svg-bar {
+  animation: ytBarGrow 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.youtrack-shared-page .yt-chip {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+}
+
+body.youtrack-shared-page .yt-chip:hover {
+  transform: translateY(-1px);
+}
+
+body.youtrack-shared-page .yt-chip:active {
+  transform: scale(0.97);
+}
+
+body.youtrack-shared-page table.main tbody tr.team-row,
+body.youtrack-shared-page .cdr-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+body.youtrack-shared-page td.teamname .chev {
+  transition: transform 0.2s ease;
+}
+
+body.youtrack-shared-page #ytFetchBtn:disabled {
+  animation: ytPulse 1.3s ease-in-out infinite;
+}
+
+/* Connection status pill in header */
+body.youtrack-shared-page .youtrack-shared-header button.yt-conn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.15rem;
+  padding: 0.32rem 0.78rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+body.youtrack-shared-page .youtrack-shared-header button.yt-conn-pill:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-focus);
+  color: var(--text);
+}
+
+body.youtrack-shared-page .youtrack-shared-header .yt-conn-pill .yt-conn-label {
+  font-size: 0.8rem;
+  font-weight: 550;
+  letter-spacing: 0;
+  color: inherit;
+}
+
+body.youtrack-shared-page .youtrack-shared-header .yt-conn-pill .yt-conn-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--text-muted);
+  letter-spacing: 0;
+  flex: none;
+}
+
+/* Hours bar color legend */
+body.youtrack-shared-page .yt-hours-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+body.youtrack-shared-page .yt-hours-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+body.youtrack-shared-page .yt-legend-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  flex: none;
+}
+
+body.youtrack-shared-page .yt-legend-dot.seg-biz { background: #6366f1; }
+body.youtrack-shared-page .yt-legend-dot.seg-tech { background: #3b82f6; }
+body.youtrack-shared-page .yt-legend-dot.seg-bug { background: #f59e0b; }
+body.youtrack-shared-page .yt-legend-dot.seg-other { background: #71717a; }
+
+body.youtrack-shared-page .youtrack-shared-header button.yt-conn-pill.connected {
+  border-color: var(--ok-border);
+  background: var(--ok-soft);
+  color: var(--ok-text);
+}
+
+body.youtrack-shared-page .youtrack-shared-header button.yt-conn-pill.connected:hover:not(:disabled) {
+  filter: brightness(1.08);
+  border-color: var(--ok);
+  color: var(--ok-text);
+}
+
+body.youtrack-shared-page .youtrack-shared-header button.yt-conn-pill.connected .yt-conn-dot {
+  background: var(--ok);
+  box-shadow: 0 0 0 3px var(--ok-soft);
+}
+
+body.youtrack-shared-page .youtrack-shared-header button.yt-conn-pill.connecting .yt-conn-dot {
+  background: var(--warn);
+}
+
+/* Collapsible Setup Bar (Report page) */
+body.youtrack-shared-page .yt-setup-shell {
+  margin-bottom: 1.25rem;
+}
+
+body.youtrack-shared-page .yt-setup-summary-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.7rem 1rem;
+  margin-bottom: 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+body.youtrack-shared-page .yt-setup-shell.is-collapsed .yt-setup-summary-bar {
+  margin-bottom: 0;
+}
+
+body.youtrack-shared-page .yt-setup-shell.is-collapsed .yt-setup-grid {
+  display: none;
+}
+
+body.youtrack-shared-page .yt-setup-summary-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+body.youtrack-shared-page .yt-setup-pill {
+  min-height: 2rem !important;
+  padding: 0.28rem 0.75rem !important;
+  border-radius: var(--radius-sm) !important;
+  border: 1px solid var(--border-strong) !important;
+  background: var(--surface-2) !important;
+  color: var(--text-secondary) !important;
+  font-size: 0.8rem !important;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+
+body.youtrack-shared-page .yt-setup-pill strong {
+  color: var(--text);
+  font-weight: 650;
+}
+
+body.youtrack-shared-page .yt-setup-pill:hover {
+  background: var(--surface-hover) !important;
+  border-color: var(--border-focus) !important;
+}
+
+body.youtrack-shared-page .yt-setup-summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+body.youtrack-shared-page .yt-setup-collapse-btn {
+  width: 2.15rem;
+  min-width: 2.15rem;
+  padding: 0 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Executive KPI Grid (Report & Network pages) */
+body.youtrack-shared-page .yt-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.15rem;
+}
+
+body.youtrack-shared-page .yt-kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+body.youtrack-shared-page .yt-kpi-label {
+  font-size: 0.7rem;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+body.youtrack-shared-page .yt-kpi-main {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+body.youtrack-shared-page .yt-kpi-value {
+  font-size: 1.55rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+body.youtrack-shared-page .yt-kpi-value-muted {
+  font-size: 0.95rem;
+  font-weight: 550;
+  color: var(--text-secondary);
+}
+
+body.youtrack-shared-page .yt-kpi-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.52rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+body.youtrack-shared-page .yt-kpi-badge.ok { background: var(--ok-soft); color: var(--ok-text); border: 1px solid var(--ok-border); }
+body.youtrack-shared-page .yt-kpi-badge.warn { background: var(--warn-soft); color: var(--warn-text); border: 1px solid var(--warn-border); }
+body.youtrack-shared-page .yt-kpi-badge.over { background: var(--danger-soft); color: var(--danger-text); border: 1px solid var(--danger-border); }
+
+body.youtrack-shared-page .yt-kpi-bar {
+  height: 0.32rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+  display: flex;
+  margin-top: auto;
+}
+
+body.youtrack-shared-page .yt-kpi-bar-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+
+body.youtrack-shared-page .yt-kpi-sub {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+body.youtrack-shared-page .yt-kpi-sub.warn { color: var(--warn-text); }
+body.youtrack-shared-page .yt-kpi-sub.ok { color: var(--ok-text); }
+body.youtrack-shared-page .yt-kpi-sub.danger { color: var(--danger-text); }
+
+@media (max-width: 1080px) {
+  body.youtrack-shared-page .yt-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  body.youtrack-shared-page .yt-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Results View Switcher Bar */
+body.youtrack-shared-page .yt-view-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+body.youtrack-shared-page .yt-view-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+body.youtrack-shared-page .yt-view-tab {
+  min-height: 2rem !important;
+  padding: 0.3rem 0.85rem !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--radius-sm) !important;
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+  font-size: 0.84rem !important;
+  font-weight: 550 !important;
+}
+
+body.youtrack-shared-page .yt-view-tab:hover {
+  color: var(--text) !important;
+  background: var(--surface-hover) !important;
+}
+
+body.youtrack-shared-page .yt-view-tab[aria-selected='true'] {
+  background: var(--surface-2) !important;
+  border-color: var(--border-strong) !important;
+  color: var(--text) !important;
+  font-weight: 650 !important;
+}
+
+body.youtrack-shared-page .yt-view-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+body.youtrack-shared-page .yt-view-search {
+  min-width: 14rem;
+}
+
+/* Declarative tab visibility inside #reportResultsShell */
+body.youtrack-shared-page .yt-results-shell[data-active-tab='table'] #chartPanel,
+body.youtrack-shared-page .yt-results-shell[data-active-tab='table'] #reference-sensor-report {
+  display: none !important;
+}
+
+body.youtrack-shared-page .yt-results-shell[data-active-tab='chart'] #tablePanel,
+body.youtrack-shared-page .yt-results-shell[data-active-tab='chart'] #reference-sensor-report {
+  display: none !important;
+}
+
+body.youtrack-shared-page .yt-results-shell[data-active-tab='sensor'] #tablePanel,
+body.youtrack-shared-page .yt-results-shell[data-active-tab='sensor'] #chartPanel {
+  display: none !important;
+}
+
+/* Stacked hours distribution bar inside table */
+body.youtrack-shared-page .yt-hours-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 8.5rem;
+  height: 0.55rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+  padding: 1px;
+}
+
+body.youtrack-shared-page .yt-hours-seg {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+body.youtrack-shared-page .yt-hours-seg:hover {
+  opacity: 0.85;
+  transform: scaleY(1.2);
+}
+
+body.youtrack-shared-page .yt-hours-seg.seg-biz { background: #6366f1; }
+body.youtrack-shared-page .yt-hours-seg.seg-tech { background: #3b82f6; }
+body.youtrack-shared-page .yt-hours-seg.seg-bug { background: #f59e0b; }
+body.youtrack-shared-page .yt-hours-seg.seg-other { background: #71717a; }
+
+/* Network Diagnostics Page */
+body.youtrack-shared-page .net-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 0.75rem 0 1rem;
+}
+
+body.youtrack-shared-page .net-filters {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-wrap: wrap;
+  padding: 0.25rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+body.youtrack-shared-page .net-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.95rem !important;
+  padding: 0.25rem 0.7rem !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--radius-sm) !important;
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+  font-size: 0.8rem !important;
+  font-weight: 550 !important;
+}
+
+body.youtrack-shared-page .net-filter-btn[aria-pressed='true'] {
+  background: var(--accent) !important;
+  color: #fff !important;
+  border-color: var(--accent) !important;
+}
+
+body.youtrack-shared-page .net-filter-count {
+  padding: 0.05rem 0.4rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+body.youtrack-shared-page .net-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+body.youtrack-shared-page .net-mono {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+body.youtrack-shared-page .net-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.52rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.74rem;
+  font-weight: 650;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+}
+
+body.youtrack-shared-page .net-method-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.48rem;
+  border-radius: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-right: 0.5rem;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border: 1px solid var(--accent-border);
+}
+
+body.youtrack-shared-page .net-method-pill.is-token {
+  background: var(--ok-soft);
+  color: var(--ok-text);
+  border-color: var(--ok-border);
+}
+
+body.youtrack-shared-page .net-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.55rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+body.youtrack-shared-page .net-status-pill.is-ok { background: var(--ok-soft); color: var(--ok-text); border: 1px solid var(--ok-border); }
+body.youtrack-shared-page .net-status-pill.is-error { background: var(--danger-soft); color: var(--danger-text); border: 1px solid var(--danger-border); }
+body.youtrack-shared-page .net-status-pill.is-pending { background: var(--warn-soft); color: var(--warn-text); border: 1px solid var(--warn-border); }
+
+body.youtrack-shared-page tr.net-row-error {
+  background: var(--danger-soft) !important;
+}
+
+body.youtrack-shared-page .net-time-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+body.youtrack-shared-page .net-waterfall {
+  width: 4.5rem;
+  height: 0.42rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+body.youtrack-shared-page .net-waterfall-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+}
+
+body.youtrack-shared-page .net-waterfall-fill.fast { background: var(--ok); }
+body.youtrack-shared-page .net-waterfall-fill.med { background: var(--warn); }
+body.youtrack-shared-page .net-waterfall-fill.slow { background: var(--danger); }
+
+@media (prefers-reduced-motion: reduce) {
+  body.youtrack-shared-page *,
+  body.youtrack-shared-page *::before,
+  body.youtrack-shared-page *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

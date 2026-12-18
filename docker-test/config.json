@@ -1,0 +1,33 @@
+{
+  "workItemTypeField": {
+    "dev": ["Разработка"],
+    "meeting": ["Встречи/Проектные коммуникации"],
+    "overs": ["Оверы. Разработка"]
+  },
+  "issueTypeField": {
+    "fieldName": "Type",
+    "values": {
+      "feature": ["Фича"],
+      "tech": ["Техдолг", "Техническая"],
+      "bug": ["Bug"],
+      "works": ["Работы"]
+    }
+  },
+  "statusField": {
+    "fieldName": "State",
+    "doneStatuses": ["READY FOR RELEASE", "DONE", "CLOSED"]
+  },
+  "estimateField": {
+    "fieldName": "Оценка разработка"
+  },
+  "actualField": {
+    "fieldName": "Факт разработки"
+  },
+  "columnLabels": {
+    "biz": "Бизнес",
+    "tech": "Техн-кие",
+    "bug": "Баги",
+    "overs": "Оверы",
+    "meeting": "Встречи/Иное"
+  }
+}

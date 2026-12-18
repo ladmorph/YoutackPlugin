@@ -26,7 +26,7 @@ const DEFAULT_FIELD_CONFIG = {
     overs: ['Оверы. Разработка']
   },
   issueTypeField: {
-    fieldName: 'Type',
+    fieldName: '$Тип',
     values: {
       feature: ['Фича'],
       tech: ['Техническая', 'Техдолг'],
@@ -467,6 +467,8 @@ function recalculate() {
       showDebug(`Диагностика: всего work items = ${items.length}, отфильтровано по периоду = ${skippedByDate}. Проверьте период или включите "Не учитывать период".`);
       showError('После применения фильтров не осталось ни одной записи.');
       document.getElementById('tablePanel').style.display = 'none';
+      const shell = document.getElementById('reportResultsShell');
+      if (shell) shell.hidden = true;
       return;
     }
 
@@ -514,9 +516,100 @@ function utilClass(util) {
   return 'util-warn';
 }
 
+function renderKpiStrip() {
+  const kpiEl = document.getElementById('reportKpiStrip');
+  if (!kpiEl || !lastComputed) return;
+  const { teams, teamStats, projectNames } = lastComputed;
+  let totalCap = 0, totalBiz = 0, totalTech = 0, totalBug = 0, totalOvers = 0, totalMeeting = 0, totalClosed = 0;
+  let estTotal = 0, estHits = 0, estRatioSum = 0;
+  teams.forEach(t => {
+    const s = teamStats[t];
+    if (!s) return;
+    totalCap += capacityStore[t] || 0;
+    totalBiz += s.biz || 0;
+    totalTech += s.tech || 0;
+    totalBug += s.bug || 0;
+    totalOvers += s.overs || 0;
+    totalMeeting += s.meeting || 0;
+    totalClosed += s.featureIssueIds ? s.featureIssueIds.size : 0;
+    estTotal += s.estimateTotal || 0;
+    estHits += s.estimateHits || 0;
+    estRatioSum += s.estimateRatioSum || 0;
+  });
+  const totalFact = totalBiz + totalTech + totalBug + totalOvers + totalMeeting;
+  const utilPct = totalCap > 0 ? (totalBiz / totalCap * 100) : null;
+  const utilBadgeClass = utilPct === null ? '' : utilPct > 100 ? 'over' : utilPct >= 80 ? 'ok' : 'warn';
+  const utilBadgeText = utilPct === null ? 'Нет ёмкости' : utilPct > 100 ? 'Перегруз' : utilPct >= 80 ? 'В норме' : 'Ниже плана';
+  const utilBarWidth = utilPct === null ? 0 : Math.min(100, Math.max(0, utilPct));
+
+  const pct = part => totalFact > 0 ? (part / totalFact * 100).toFixed(1) : '0';
+  const avgEst = estTotal > 0 ? Math.round(estRatioSum / estTotal) : null;
+  const overruns = estTotal - estHits;
+
+  kpiEl.innerHTML = `
+    <article class="yt-kpi-card">
+      <span class="yt-kpi-label">Утилизация</span>
+      <div class="yt-kpi-main">
+        <span class="yt-kpi-value">${utilPct !== null ? utilPct.toFixed(1) + '%' : '—'}</span>
+        <span class="yt-kpi-badge ${utilBadgeClass}">${utilBadgeText}</span>
+      </div>
+      <div class="yt-kpi-bar"><div class="yt-kpi-bar-fill" style="width:${utilBarWidth}%"></div></div>
+    </article>
+    <article class="yt-kpi-card">
+      <span class="yt-kpi-label">Бизнес / Факт</span>
+      <div class="yt-kpi-main">
+        <span class="yt-kpi-value">${totalBiz.toFixed(0)} ч</span>
+        <span class="yt-kpi-value-muted">/ ${totalFact.toFixed(0)} ч</span>
+      </div>
+      <div class="yt-kpi-bar" title="Бизнес ${totalBiz.toFixed(1)}ч · Тех ${totalTech.toFixed(1)}ч · Баги ${totalBug.toFixed(1)}ч · Иное ${(totalOvers + totalMeeting).toFixed(1)}ч">
+        <div class="yt-hours-seg seg-biz" style="width:${pct(totalBiz)}%"></div>
+        <div class="yt-hours-seg seg-tech" style="width:${pct(totalTech)}%"></div>
+        <div class="yt-hours-seg seg-bug" style="width:${pct(totalBug)}%"></div>
+        <div class="yt-hours-seg seg-other" style="width:${pct(totalOvers + totalMeeting)}%"></div>
+      </div>
+    </article>
+    <article class="yt-kpi-card">
+      <span class="yt-kpi-label">Закрыто БЗ</span>
+      <div class="yt-kpi-main">
+        <span class="yt-kpi-value">${totalClosed} ${pluralTasks(totalClosed)}</span>
+      </div>
+      <span class="yt-kpi-sub">${projectNames.length} проект(ов) · ${teams.length} команд</span>
+    </article>
+    <article class="yt-kpi-card">
+      <span class="yt-kpi-label">В оценке</span>
+      <div class="yt-kpi-main">
+        <span class="yt-kpi-value">${avgEst !== null ? avgEst + '%' : '—'}</span>
+      </div>
+      <span class="yt-kpi-sub ${estTotal === 0 ? '' : overruns > 0 ? 'warn' : 'ok'}">${estTotal === 0 ? 'Нет задач с оценкой' : overruns > 0 ? `${overruns} превышений из ${estTotal}` : `Все ${estTotal} в пределах оценки`}</span>
+    </article>`;
+}
+
+function applyReportTableFilter() {
+  const input = document.getElementById('reportTableSearch');
+  if (!input) return;
+  const q = input.value.trim().toLowerCase();
+  document.querySelectorAll('#tableContainer .project-block').forEach(block => {
+    let anyVisible = false;
+    block.querySelectorAll('tbody > tr.team-row').forEach(row => {
+      const teamName = (row.dataset.team || '').toLowerCase();
+      const next = row.nextElementSibling;
+      const detailRow = next && next.classList.contains('detail-row') ? next : null;
+      const detailText = detailRow ? detailRow.textContent.toLowerCase() : '';
+      const match = !q || teamName.includes(q) || detailText.includes(q);
+      row.style.display = match ? '' : 'none';
+      if (detailRow) detailRow.style.display = match ? '' : 'none';
+      if (match) anyVisible = true;
+    });
+    block.style.display = anyVisible ? '' : 'none';
+  });
+}
+
 function renderTable() {
   if (!lastComputed) return;
   const { teams, teamStats, teamMembersStats, projectNames, teamToProject } = lastComputed;
+  const shell = document.getElementById('reportResultsShell');
+  if (shell) shell.hidden = false;
+  renderKpiStrip();
 
   const teamsByProject = {};
   projectNames.forEach(p => { teamsByProject[p] = []; });
@@ -540,6 +633,7 @@ function renderTable() {
     });
   });
 
+  applyReportTableFilter();
   renderProjectChart();
 }
 
@@ -549,24 +643,34 @@ function teamInitials(name) {
   return String(name).slice(0,2).toUpperCase();
 }
 
+function pluralTasks(n) {
+  const abs = Math.abs(Number(n) || 0) % 100;
+  const mod = abs % 10;
+  if (abs > 10 && abs < 20) return 'задач';
+  if (mod === 1) return 'задача';
+  if (mod >= 2 && mod <= 4) return 'задачи';
+  return 'задач';
+}
+
 function renderProjectTable(project, teams, teamStats, teamMembersStats) {
   const totalTasks = teams.reduce((sum, t) => sum + teamStats[t].featureIssueIds.size, 0);
   let html = `<div class="project-block">
     <div class="project-header">
       <span class="project-dot"></span>
-      <span class="project-title">${project}</span>
-      <span class="project-badge">${totalTasks} задач</span>
+      <span class="project-title">${escapeHtml(project)}</span>
+      <span class="project-badge">${totalTasks} ${pluralTasks(totalTasks)}</span>
     </div>
     <table class="main"><thead>
     <tr class="col-header">
       <th>Команда</th>
       <th>Бизнес Емкость</th>
       <th>Кол-во выпол. БЗ</th>
-      <th>${METRIC_LABELS.biz}</th>
-      <th>${METRIC_LABELS.tech}</th>
-      <th>${METRIC_LABELS.bug}</th>
-      <th>${METRIC_LABELS.overs}</th>
-      <th>${METRIC_LABELS.meeting}</th>
+      <th>${escapeHtml(METRIC_LABELS.biz)}</th>
+      <th>${escapeHtml(METRIC_LABELS.tech)}</th>
+      <th>${escapeHtml(METRIC_LABELS.bug)}</th>
+      <th>${escapeHtml(METRIC_LABELS.overs)}</th>
+      <th>${escapeHtml(METRIC_LABELS.meeting)}</th>
+      <th>Распределение</th>
       <th>Утилизация</th>
       <th>В оценке</th>
     </tr>
@@ -578,8 +682,19 @@ function renderProjectTable(project, teams, teamStats, teamMembersStats) {
     const util = capacity > 0 ? (s.biz / capacity * 100) : 0;
     const isExpanded = expandedTeams.has(team);
     const teamAttr = escapeAttr(team);
+    const totalTeamHours = s.biz + s.tech + s.bug + s.overs + s.meeting;
+    const segPct = v => totalTeamHours > 0 ? (v / totalTeamHours * 100).toFixed(1) : '0';
+    const otherHours = s.overs + s.meeting;
+    const distBar = totalTeamHours > 0
+      ? `<div class="yt-hours-bar">` +
+          (s.biz > 0 ? `<span class="yt-hours-seg seg-biz" style="width:${segPct(s.biz)}%" title="${escapeAttr(METRIC_LABELS.biz)}: ${s.biz.toFixed(1)} ч" data-action="showBreakdown" data-team="${teamAttr}" data-metric="biz"></span>` : '') +
+          (s.tech > 0 ? `<span class="yt-hours-seg seg-tech" style="width:${segPct(s.tech)}%" title="${escapeAttr(METRIC_LABELS.tech)}: ${s.tech.toFixed(1)} ч" data-action="showBreakdown" data-team="${teamAttr}" data-metric="tech"></span>` : '') +
+          (s.bug > 0 ? `<span class="yt-hours-seg seg-bug" style="width:${segPct(s.bug)}%" title="${escapeAttr(METRIC_LABELS.bug)}: ${s.bug.toFixed(1)} ч" data-action="showBreakdown" data-team="${teamAttr}" data-metric="bug"></span>` : '') +
+          (otherHours > 0 ? `<span class="yt-hours-seg seg-other" style="width:${segPct(otherHours)}%" title="${escapeAttr(METRIC_LABELS.overs + ' / ' + METRIC_LABELS.meeting)}: ${otherHours.toFixed(1)} ч" data-action="showBreakdown" data-team="${teamAttr}" data-metric="meeting"></span>` : '') +
+        `</div>`
+      : '<span style="color:var(--text-muted)">—</span>';
     html += `<tr class="team-row${isExpanded ? ' expanded' : ''}" data-team="${teamAttr}">
-      <td class="teamname"><span class="chev">▶</span><span class="team-avatar">${teamInitials(team)}</span>${team}</td>
+      <td class="teamname"><span class="chev">▶</span><span class="team-avatar">${escapeHtml(teamInitials(team))}</span>${escapeHtml(team)}</td>
       <td class="capacity">
         <input type="number" min="0" step="1" value="${capacity}" data-team="${teamAttr}" class="capacityInput">
       </td>
@@ -589,6 +704,7 @@ function renderProjectTable(project, teams, teamStats, teamMembersStats) {
       <td class="biz-cell" data-action="showBreakdown" data-team="${teamAttr}" data-metric="bug">${s.bug.toFixed(1)}</td>
       <td class="biz-cell" data-action="showBreakdown" data-team="${teamAttr}" data-metric="overs">${s.overs.toFixed(1)}</td>
       <td class="biz-cell" data-action="showBreakdown" data-team="${teamAttr}" data-metric="meeting">${s.meeting.toFixed(1)}</td>
+      <td>${distBar}</td>
       <td class="util biz-cell" data-action="showUtilBreakdown" data-team="${teamAttr}"><span class="util ${capacity > 0 ? utilClass(util) : ''}">${capacity > 0 ? util.toFixed(0) + '%' : '—'}</span></td>
       <td class="biz-cell" data-action="showEstimateBreakdown" data-team="${teamAttr}">${estimateDisplay(s)}</td>
     </tr>`;
@@ -596,9 +712,9 @@ function renderProjectTable(project, teams, teamStats, teamMembersStats) {
     if (isExpanded) {
       const members = teamMembersStats[team] || {};
       const logins = Object.keys(members).sort((a,b) => (members[b].biz+members[b].tech+members[b].bug+members[b].overs+members[b].meeting) - (members[a].biz+members[a].tech+members[a].bug+members[a].overs+members[a].meeting));
-      let detailHtml = `<div class="detail-wrap"><div class="detail-title">Детализация по сотрудникам — ${team}</div>
+      let detailHtml = `<div class="detail-wrap"><div class="detail-title">Детализация по сотрудникам — ${escapeHtml(team)}</div>
         <table class="detail"><thead><tr>
-          <th style="text-align:left;">Сотрудник</th><th>Кол-во выпол. БЗ</th><th>${METRIC_LABELS.biz}</th><th>${METRIC_LABELS.tech}</th><th>${METRIC_LABELS.bug}</th><th>${METRIC_LABELS.overs}</th><th>${METRIC_LABELS.meeting}</th><th>В оценке</th>
+          <th style="text-align:left;">Сотрудник</th><th>Кол-во выпол. БЗ</th><th>${escapeHtml(METRIC_LABELS.biz)}</th><th>${escapeHtml(METRIC_LABELS.tech)}</th><th>${escapeHtml(METRIC_LABELS.bug)}</th><th>${escapeHtml(METRIC_LABELS.overs)}</th><th>${escapeHtml(METRIC_LABELS.meeting)}</th><th>В оценке</th>
         </tr></thead><tbody>`;
       if (logins.length === 0) {
         detailHtml += `<tr><td colspan="8" style="text-align:center; color:#9aa1ac;">Нет данных за выбранный период</td></tr>`;
@@ -607,7 +723,7 @@ function renderProjectTable(project, teams, teamStats, teamMembersStats) {
           const m = members[login];
           const loginAttr = escapeAttr(login);
           detailHtml += `<tr>
-            <td class="login"><span class="member-avatar">${teamInitials(login)}</span>${login}</td>
+            <td class="login"><span class="member-avatar">${escapeHtml(teamInitials(login))}</span>${escapeHtml(login)}</td>
             <td class="biz-cell" data-action="showClosedBreakdown" data-team="${teamAttr}" data-login="${loginAttr}">${m.featureIssueIds.size}</td>
             <td class="biz-cell" data-action="showBreakdown" data-team="${teamAttr}" data-login="${loginAttr}" data-metric="biz">${m.biz.toFixed(1)}</td>
             <td class="biz-cell" data-action="showBreakdown" data-team="${teamAttr}" data-login="${loginAttr}" data-metric="tech">${m.tech.toFixed(1)}</td>
@@ -619,7 +735,7 @@ function renderProjectTable(project, teams, teamStats, teamMembersStats) {
         });
       }
       detailHtml += `</tbody></table></div>`;
-      html += `<tr class="detail-row"><td colspan="10">${detailHtml}</td></tr>`;
+      html += `<tr class="detail-row"><td colspan="11">${detailHtml}</td></tr>`;
     }
   });
 
@@ -657,16 +773,17 @@ function showBreakdown(team, login, metric) {
   } else {
     items.slice().sort((a,b) => a.date.localeCompare(b.date)).forEach(it => {
       total += it.hours;
+      const issueUrl = `${globalThis.YouTrackConfig?.ORIGIN || 'https://youtrack-mapps.sovcombank.ru'}/issue/${encodeURIComponent(it.idReadable || '')}`;
       html += `<tr>
-        <td><a href="https://youtrack-mapps.sovcombank.ru/issue/${it.idReadable}" target="_blank" rel="noopener" class="yt-issue-link">${it.idReadable}</a></td>
-        <td>${it.author}</td>
-        <td>${it.date}</td>
+        <td><a href="${escapeAttr(issueUrl)}" target="_blank" rel="noopener" class="yt-issue-link">${escapeHtml(it.idReadable)}</a></td>
+        <td>${escapeHtml(it.author)}</td>
+        <td>${escapeHtml(it.date)}</td>
         <td>${it.hours.toFixed(2)}</td>
       </tr>`;
     });
   }
   html += `</tbody><tfoot><tr><td colspan="3">Итого записей: ${items.length}</td><td>${total.toFixed(2)} ч</td></tr></tfoot></table>`;
-  html += `<div class="breakdown-sum">Сумма всех строк выше и есть то число, которое показано в колонке "${label}".</div>`;
+  html += `<div class="breakdown-sum">Сумма всех строк выше и есть то число, которое показано в колонке "${escapeHtml(label)}".</div>`;
 
   document.getElementById('breakdownContent').innerHTML = html;
   document.getElementById('breakdownModal').classList.add('open');
@@ -706,16 +823,17 @@ function showClosedBreakdown(team, login) {
     items.forEach(it => {
       const hrs = hoursFor(it);
       totalHours += hrs;
+      const issueUrl = `${globalThis.YouTrackConfig?.ORIGIN || 'https://youtrack-mapps.sovcombank.ru'}/issue/${encodeURIComponent(it.idReadable || '')}`;
       html += `<tr>
-        <td><a href="https://youtrack-mapps.sovcombank.ru/issue/${it.idReadable}" target="_blank" rel="noopener" class="yt-issue-link">${it.idReadable}</a></td>
-        <td>${it.status}</td>
-        <td>${authorsOf(it).join(', ')}</td>
+        <td><a href="${escapeAttr(issueUrl)}" target="_blank" rel="noopener" class="yt-issue-link">${escapeHtml(it.idReadable)}</a></td>
+        <td>${escapeHtml(it.status)}</td>
+        <td>${escapeHtml(authorsOf(it).join(', '))}</td>
         <td>${hrs.toFixed(2)}</td>
       </tr>`;
     });
   }
   html += `</tbody><tfoot><tr><td colspan="3">Итого задач: ${items.length}</td><td>${totalHours.toFixed(2)}</td></tr></tfoot></table>`;
-  html += `<div class="breakdown-sum">Это список уникальных задач с Тип: Фича, попавших в счётчик "Кол-во выпол. БЗ" по условию закрытия. Если над задачей время по типу "${METRIC_LABELS.biz}" списывали НЕСКОЛЬКО человек — все они перечислены в "Автор(ы) списания", а "Списано часов" — сумма их часов по этой задаче.</div>`;
+  html += `<div class="breakdown-sum">Это список уникальных задач с ${escapeHtml(ISSUE_TYPE_FIELD_NAME)}: Фича, попавших в счётчик "Кол-во выпол. БЗ" по условию закрытия. Если над задачей время по типу "${METRIC_LABELS.biz}" списывали НЕСКОЛЬКО человек — все они перечислены в "Автор(ы) списания", а "Списано часов" — сумма их часов по этой задаче.</div>`;
 
   document.getElementById('breakdownContent').innerHTML = html;
   document.getElementById('breakdownModal').classList.add('open');
@@ -777,9 +895,10 @@ function showEstimateBreakdown(team, login) {
   } else {
     items.slice().sort((a,b) => b.ratioPct - a.ratioPct).forEach(it => {
       const colorClass = it.ratioPct > 100 ? 'util-over' : (it.ratioPct >= 80 ? 'util-warn' : 'util-ok');
+      const issueUrl = `${globalThis.YouTrackConfig?.ORIGIN || 'https://youtrack-mapps.sovcombank.ru'}/issue/${encodeURIComponent(it.idReadable || '')}`;
       html += `<tr>
-        <td><a href="https://youtrack-mapps.sovcombank.ru/issue/${it.idReadable}" target="_blank" rel="noopener" class="yt-issue-link">${it.idReadable}</a></td>
-        <td>${it.author}</td>
+        <td><a href="${escapeAttr(issueUrl)}" target="_blank" rel="noopener" class="yt-issue-link">${escapeHtml(it.idReadable)}</a></td>
+        <td>${escapeHtml(it.author)}</td>
         <td>${it.estimate.toFixed(1)}</td>
         <td>${it.actual.toFixed(1)}</td>
         <td><span class="util ${colorClass}">${Math.round(it.ratioPct)}%</span></td>
@@ -803,13 +922,18 @@ function showEstimateBreakdown(team, login) {
 
 function renderProjectChart() {
   if (!lastComputed) return;
-  loadPlotly().then(function() {
+  try {
     renderProjectChartInner();
-  }).catch(function(e) {
+  } catch (e) {
     document.getElementById('chartPanel').style.display = 'block';
-    document.getElementById('chartTitle').textContent = 'Ошибка загрузки библиотеки графиков';
-    document.getElementById('projectChart').innerHTML = '<div style="color:#dc2626;font-size:13px;padding:12px;">' + e.message + ' Проверьте подключение к интернету или доступность CDN (cdn.plot.ly).</div>';
-  });
+    document.getElementById('chartTitle').textContent = 'Ошибка построения графика';
+    const chartEl = document.getElementById('projectChart');
+    chartEl.textContent = '';
+    const errDiv = document.createElement('div');
+    errDiv.style.cssText = 'color:#dc2626;font-size:13px;padding:12px;';
+    errDiv.textContent = e?.message || String(e);
+    chartEl.append(errDiv);
+  }
 }
 
 function renderProjectChartInner() {
@@ -1218,6 +1342,10 @@ function escapeAttr(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
 const DASHBOARD_ACTIONS = {
   pickProjectRoot: () => pickProjectRoot(),
   applySelectedReport: () => applySelectedReport(),
@@ -1249,16 +1377,10 @@ document.addEventListener('click', function (e) {
 });
 
 
-// ===== dashboard_plotly_loader.js =====
-function loadPlotly() {
-  if (window.Plotly) return Promise.resolve(window.Plotly);
-  return Promise.reject(new Error('Plotly не найден. Убедитесь, что libs/plotly.min.js лежит в папке расширения и подключён в dashboard.html.'));
-}
-
 // ===== youtrack_fetch.js =====
 (function () {
-  const BASE_URL = "https://youtrack-mapps.sovcombank.ru";
-  const HOST_PATTERN = "https://youtrack-mapps.sovcombank.ru/*";
+  const BASE_URL = globalThis.YouTrackConfig?.ORIGIN || "https://youtrack-mapps.sovcombank.ru";
+  const HOST_PATTERN = globalThis.YouTrackConfig?.HOST || BASE_URL + "/*";
   const TOKEN_CAPTURE_ENABLED = globalThis.SensorFeatureFlags?.youtrackTokenCapture !== false;
   const FIELDS =
     "duration(minutes),author(login),type(name),date,issue(id,idReadable,project(name),customFields(name,value(name,minutes,presentation)))";
@@ -1541,7 +1663,7 @@ function loadPlotly() {
       <div class="panel-header-row">
         <h3 style="margin-top:0">Загрузка work items из YouTrack</h3>
       </div>
-      <div class="hint" style="margin-top:-4px">Выберите один или несколько проектов и период, затем нажмите «Загрузить work items». Отчёт строится ниже, кнопкой «Применить пресет и построить отчёт».</div>
+      <div class="hint" style="margin-top:-4px">Выберите проекты, период и пресет, затем нажмите «Построить отчёт» в панели выше.</div>
 
       <div class="yt-field" style="margin-top:10px">
         <label>Проекты <span id="ytProjectCount" style="color:#9aa1ac;font-weight:400"></span></label>
@@ -1619,9 +1741,13 @@ function loadPlotly() {
   }
 
   async function getToken() {
+    if (globalThis.YouTrackConfig?.getSessionToken) {
+      return globalThis.YouTrackConfig.getSessionToken();
+    }
+    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return null;
     if (!(await chrome.runtime.sendMessage({type:'get-youtrack-session-status'}))?.connected) return null;
-    const { ytToken } = await chrome.storage.local.get("ytToken");
-    return ytToken || null;
+    const { youtrackLiveToken } = (await chrome.storage?.session?.get("youtrackLiveToken")) || {};
+    return youtrackLiveToken || null;
   }
 
   function setShortStatus(text) {
@@ -1633,11 +1759,12 @@ function loadPlotly() {
     // Сессия появляется только двумя путями: переход на отчёт со страницы
     // YouTrack (иконка расширения на вкладке YouTrack) или кнопка «Обновить
     // подключение». Простое открытие страницы расширения токен не получает.
-    const token = await getToken();
+    const info = globalThis.YouTrackConfig?.getSessionInfo
+      ? await globalThis.YouTrackConfig.getSessionInfo()
+      : { token: await getToken(), capturedAt: (await chrome.storage?.session?.get("youtrackTokenCapturedAt"))?.youtrackTokenCapturedAt };
 
-    const { ytTokenCapturedAt } = await chrome.storage.local.get("ytTokenCapturedAt");
-    if (token) {
-      const when = ytTokenCapturedAt ? new Date(ytTokenCapturedAt).toLocaleTimeString() : "";
+    if (info.token) {
+      const when = info.capturedAt ? new Date(info.capturedAt).toLocaleTimeString() : "";
       setShortStatus(`YouTrack подключён (сессия от ${when}). Загружаю список проектов...`);
       loadProjects(false);
     } else {
@@ -1654,11 +1781,11 @@ function loadPlotly() {
       }, timeoutMs);
 
       function listener(changes, area) {
-        if (area !== "local" || !changes.ytTokenCapturedAt) return;
-        if (changes.ytTokenCapturedAt.newValue >= startedAt) {
+        if (area !== "session" || !changes.youtrackTokenCapturedAt) return;
+        if (changes.youtrackTokenCapturedAt.newValue >= startedAt) {
           clearTimeout(timer);
           chrome.storage.onChanged.removeListener(listener);
-          chrome.storage.local.get("ytToken", ({ ytToken }) => resolve(ytToken));
+          chrome.storage.session.get("youtrackLiveToken", ({ youtrackLiveToken }) => resolve(youtrackLiveToken || null));
         }
       }
       chrome.storage.onChanged.addListener(listener);
@@ -1672,7 +1799,11 @@ function loadPlotly() {
     btn.disabled = true;
     setShortStatus("Обновляю сессию YouTrack…");
     try {
-      await chrome.storage.local.remove(["ytToken", "ytTokenCapturedAt", "ytTokenSourceUrl"]);
+      if (globalThis.YouTrackConfig?.clearSessionToken) {
+        await globalThis.YouTrackConfig.clearSessionToken();
+      } else {
+        await chrome.storage.session.remove(["youtrackLiveToken", "youtrackExplicitConnection", "youtrackTokenCapturedAt", "youtrackTokenSourceUrl"]);
+      }
       const result = await chrome.runtime.sendMessage({ type: "ensure-youtrack-session" });
       if (result?.ok && (await getToken())) {
         setShortStatus("Сессия обновлена. Загружаю список проектов...");
@@ -1711,7 +1842,7 @@ function loadPlotly() {
       return;
     }
 
-    if (!forceReload) {
+    if (!forceReload && typeof chrome !== 'undefined' && chrome.storage?.local) {
       const { ytProjectsCache, ytProjectsCachedAt } = await chrome.storage.local.get([
         "ytProjectsCache",
         "ytProjectsCachedAt",
@@ -1727,7 +1858,7 @@ function loadPlotly() {
     try {
       const projects = await fetchAccessibleProjects(token);
       renderProjectChips(projects);
-      await chrome.storage.local.set({ ytProjectsCache: projects, ytProjectsCachedAt: Date.now() });
+      await chrome.storage?.local?.set({ ytProjectsCache: projects, ytProjectsCachedAt: Date.now() });
       setShortStatus(`Доступно проектов: ${projects.length}. Отметьте нужные и жмите «Загрузить work items».`);
     } catch (err) {
       listEl.innerHTML = `<span class="yt-chip-empty" style="color:#dc2626">Не удалось загрузить список</span>`;
@@ -1765,6 +1896,8 @@ function loadPlotly() {
     if (pendingProjectSelection) {
       window.ytSelectProjectsByNames(pendingProjectSelection);
       pendingProjectSelection = null;
+    } else if (projects.length > 0 && selectedProjects.size === 0) {
+      toggleAll(true);
     }
   }
 
@@ -1841,7 +1974,7 @@ function loadPlotly() {
     return results;
   }
 
-  async function onFetchClick() {
+  async function onFetchClick(options = {}) {
     const btn = document.getElementById("ytFetchBtn");
     const logEl = document.getElementById("ytFetchStatus");
     btn.disabled = true;
@@ -1855,7 +1988,7 @@ function loadPlotly() {
 
     try {
       const token = await getToken();
-      if (!token) throw new Error("Сначала нажмите «Поймать токен».");
+      if (!token) throw new Error("Сначала нажмите «Обновить подключение».");
       if (selectedProjects.size === 0) throw new Error("Выберите хотя бы один проект.");
 
       const dateFrom = document.getElementById("ytDateFrom").value;
@@ -1875,21 +2008,33 @@ function loadPlotly() {
       if (mainFrom) mainFrom.value = dateFrom;
       if (mainTo) mainTo.value = dateTo;
 
-      const finalLine = `Готово: ${items.length} записей загружено. Теперь примените пресет ниже, чтобы построить отчёт.`;
+      let built = false;
+      if (!options.skipAutoApply && typeof window.ytApplyCurrentPreset === "function") {
+        built = await window.ytApplyCurrentPreset({ silentIfNoPreset: true, fromFetch: true });
+      }
+      const finalLine = built
+        ? `Готово: ${items.length} записей загружено, отчёт построен.`
+        : `Готово: ${items.length} записей загружено. Выберите или создайте пресет ниже.`;
       appendLog(finalLine);
       setShortStatus(finalLine);
+      return true;
     } catch (err) {
       appendLog("Ошибка: " + err.message);
       setShortStatus("Ошибка: " + err.message);
       if (/401|403/.test(err.message)) {
-        appendLog("Токен устарел — нажмите «Поймать токен».");
+        appendLog("Токен устарел — нажмите «Обновить подключение».");
       }
+      return false;
     } finally {
       btn.disabled = false;
     }
   }
 
-  chrome.storage.onChanged.addListener((changes,area)=>{if(area==='session'&&(changes.youtrackExplicitConnection?.newValue||changes.youtrackLiveToken?.newValue)&&!document.getElementById('ytCaptureBtn')?.disabled)refreshTokenHint();});
+  window.ytFetchWorkItems = onFetchClick;
+
+  if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
+    chrome.storage.onChanged.addListener((changes,area)=>{if(area==='session'&&(changes.youtrackExplicitConnection?.newValue||changes.youtrackLiveToken?.newValue)&&!document.getElementById('ytCaptureBtn')?.disabled)refreshTokenHint();});
+  }
   document.addEventListener("DOMContentLoaded", injectPanel);
 })();
 
@@ -1953,7 +2098,8 @@ function loadPlotly() {
     panel.innerHTML = `
       <div class="panel-header-row">
         <h3 style="margin-top:0">Пресеты</h3>
-        <div style="display:flex;gap:8px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" id="ytDeletePresetBtn" class="btn-danger" style="width:auto">Удалить</button>
           <button type="button" id="ytExportPresetsBtn" class="export-btn">Экспорт всех пресетов</button>
           <label class="export-btn" style="cursor:pointer;margin:0">
             Импорт пресетов
@@ -1974,21 +2120,16 @@ function loadPlotly() {
         </div>
       </div>
 
-      <div class="yt-row" style="margin-top:16px">
-        <div class="yt-actions" style="margin-left:0">
-          <button type="button" id="ytApplyPresetBtn" style="width:auto">Применить пресет и построить отчёт</button>
-          <button type="button" id="ytDeletePresetBtn" style="width:auto;background:#fdecec;color:#b92e2e">Удалить</button>
-        </div>
-      </div>
+      <button type="button" id="ytApplyPresetBtn" hidden style="width:auto">Построить отчёт</button>
 
-      <details style="margin-top:10px">
-        <summary style="cursor:pointer;font-size:12.5px;color:#6b7280;margin-bottom:10px">
+      <details style="margin-top:0.75rem">
+        <summary class="yt-preset-summary">
           Создать / обновить пресет
         </summary>
 
-        <div class="field" style="margin-bottom:14px">
+        <div class="field" style="margin-bottom:0.85rem">
           <label>Название пресета</label>
-          <input type="text" id="ytPresetName" placeholder="напр. Общий" style="width:280px">
+          <input type="text" id="ytPresetName" placeholder="напр. Общий" style="width:100%;max-width:24rem">
         </div>
 
         <div class="upload-grid" style="grid-template-columns: 1fr 1fr; margin-bottom:14px">
@@ -2074,11 +2215,13 @@ function loadPlotly() {
   }
 
   async function getPresets() {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local) return {};
     const { [STORAGE_KEY_PRESETS]: presets } = await chrome.storage.local.get(STORAGE_KEY_PRESETS);
     return presets || {};
   }
 
   async function setPresets(presets) {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
     await chrome.storage.local.set({ [STORAGE_KEY_PRESETS]: presets });
   }
 
@@ -2088,13 +2231,26 @@ function loadPlotly() {
     })[c]);
   }
 
+  const LAST_PRESET_KEY = "ytLastPresetName";
+  const saveLastPreset = (name) => {
+    try {
+      if (name) localStorage.setItem(LAST_PRESET_KEY, name);
+      else localStorage.removeItem(LAST_PRESET_KEY);
+    } catch {}
+  };
+  const loadLastPreset = () => {
+    try { return localStorage.getItem(LAST_PRESET_KEY); } catch { return null; }
+  };
+
   async function refreshPresetList(preserveSelection) {
     const presets = await getPresets();
     const names = Object.keys(presets).sort();
     const listEl = document.getElementById("ytPresetList");
 
     if (!preserveSelection || !names.includes(selectedPresetName)) {
-      selectedPresetName = null;
+      const remembered = loadLastPreset();
+      selectedPresetName = names.includes(remembered) ? remembered : (names[0] || null);
+      if (selectedPresetName) saveLastPreset(selectedPresetName);
     }
 
     if (names.length === 0) {
@@ -2117,11 +2273,16 @@ function loadPlotly() {
         listEl.querySelectorAll(".yt-chip").forEach((c) => c.classList.remove("selected"));
         if (alreadySelected) {
           selectedPresetName = null;
+          saveLastPreset(null);
           syncProjectSelection(null);
         } else {
           chip.classList.add("selected");
           selectedPresetName = chip.dataset.name;
+          saveLastPreset(selectedPresetName);
           syncProjectSelection(presets[selectedPresetName]);
+          if (typeof workItemsData !== "undefined" && workItemsData) {
+            onApplyClick({ silentIfNoPreset: true });
+          }
         }
       });
     });
@@ -2131,17 +2292,22 @@ function loadPlotly() {
     }
   }
 
-  async function onApplyClick() {
+  async function onApplyClick(options = {}) {
     const statusEl = document.getElementById("ytPresetStatus");
     if (!selectedPresetName) {
-      statusEl.textContent = "Выберите пресет из списка (нажмите на него).";
-      return;
+      if (!options.silentIfNoPreset) statusEl.textContent = "Выберите пресет из списка (нажмите на него).";
+      return false;
     }
     const presets = await getPresets();
     const preset = presets[selectedPresetName];
     if (!preset) {
       statusEl.textContent = "Пресет не найден (возможно, был удалён).";
-      return;
+      return false;
+    }
+
+    if ((typeof workItemsData === "undefined" || !workItemsData) && !options.fromFetch && typeof window.ytFetchWorkItems === "function") {
+      const ok = await window.ytFetchWorkItems({ skipAutoApply: true });
+      if (!ok) return false;
     }
 
     const errorBoxEl = document.getElementById("errorBox");
@@ -2156,10 +2322,14 @@ function loadPlotly() {
       statusEl.textContent = errText
         ? `Пресет «${selectedPresetName}» применён, но при построении отчёта есть сообщение: ${errText}`
         : `Пресет «${selectedPresetName}» применён, отчёт построен.`;
+      return !errText;
     } catch (err) {
       statusEl.textContent = "Ошибка применения пресета: " + err.message;
+      return false;
     }
   }
+
+  window.ytApplyCurrentPreset = onApplyClick;
 
   async function onDeleteClick() {
     const statusEl = document.getElementById("ytPresetStatus");
@@ -2260,9 +2430,29 @@ function loadPlotly() {
   };
 
   document.addEventListener("DOMContentLoaded", () => {
-    setTimeout(() => {
-      if (!document.getElementById("ytPresetsPanel")) injectPanel();
-    }, 50);
+    if (!document.getElementById("ytPresetsPanel")) injectPanel();
+
+    const viewBar = document.getElementById("reportViewBar");
+    const shell = document.getElementById("reportResultsShell");
+    const searchInput = document.getElementById("reportTableSearch");
+    if (viewBar && shell) {
+      viewBar.addEventListener("click", (e) => {
+        const tab = e.target.closest("[data-report-tab]");
+        if (!tab) return;
+        const kind = tab.dataset.reportTab;
+        shell.dataset.activeTab = kind;
+        viewBar.querySelectorAll("[data-report-tab]").forEach((btn) => {
+          btn.setAttribute("aria-selected", String(btn === tab));
+        });
+        if (searchInput) searchInput.hidden = kind !== "table";
+        if (kind === "chart" && typeof renderProjectChart === "function") {
+          requestAnimationFrame(() => renderProjectChart());
+        }
+      });
+    }
+    if (searchInput) {
+      searchInput.addEventListener("input", () => applyReportTableFilter());
+    }
   });
 })();
 

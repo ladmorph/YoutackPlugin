@@ -1,0 +1,30 @@
+[
+  {
+    "projectName": "Test Core",
+    "closed_tasks_condition": "State: {READY FOR RELEASE}, {DONE}, {CLOSED}",
+    "teams": [
+      {
+        "name": "Core Backend",
+        "capacity_in_hours": 16,
+        "lead": "admin",
+        "members": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "projectName": "Test Mobile",
+    "closed_tasks_condition": "State: {READY FOR RELEASE}, {DONE}, {CLOSED}",
+    "teams": [
+      {
+        "name": "Mobile Squad",
+        "capacity_in_hours": 12,
+        "lead": "admin",
+        "members": [
+          "admin"
+        ]
+      }
+    ]
+  }
+]

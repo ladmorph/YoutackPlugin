@@ -1,34 +1,103 @@
 // Shared presentation and onboarding; no report data or requests.
 (() => {
   'use strict';
-  const fields=location.pathname.endsWith('youtrack-fields.html');
+  const THEME_KEY='youtrackUiTheme';
+  const applyTheme=theme=>{
+    const next=theme==='light'?'light':'dark';
+    document.documentElement.dataset.theme=next;
+    try{localStorage.setItem(THEME_KEY,next);}catch{}
+    return next;
+  };
+  let initialTheme='dark';
+  try{if(localStorage.getItem(THEME_KEY)==='light')initialTheme='light';}catch{}
+  applyTheme(initialTheme);
   const network=location.pathname.endsWith('youtrack-network.html');
   const cdr=location.pathname.endsWith('youtrack-cdr.html');
+  const subtitleText=network?'Network и запросы':cdr?'ЦДР · Поиск по тегу':'Отчёт по утилизации';
+  const themeIcon=theme=>theme==='light'
+    ?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+    :'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
   document.addEventListener('DOMContentLoaded',()=>{
     const header=document.createElement('header');header.className='youtrack-shared-header';
-    header.innerHTML='<div><span>UNIVERSASL SENSOR HELPER</span><h1>+ YouTrack</h1><p>Отчёты по работе команд</p></div>';
-    if(!fields&&!network&&!cdr){const help=document.createElement('button');help.id='reference-onboarding-start';help.type='button';help.textContent='? Как здесь работать';help.addEventListener('click',startTour);header.append(help);}
+    header.innerHTML=`<div class="brand-wrap"><span class="brand-mark" aria-hidden="true">YT</span><div><span class="brand-eyebrow">YOUTRACK PLUGIN</span><h1>Youtrack Plugin</h1><p>${subtitleText}</p></div></div><div class="header-actions"></div>`;
+    const actions=header.querySelector('.header-actions');
+    if(!document.getElementById('connection-state')){
+      const connPill=document.createElement('button');
+      connPill.type='button';
+      connPill.id='yt-header-conn-pill';
+      connPill.className='yt-conn-pill';
+      connPill.setAttribute('role','status');
+      connPill.innerHTML='<span class="yt-conn-dot" aria-hidden="true"></span><span class="yt-conn-label">Подключить YouTrack</span>';
+      actions.append(connPill);
+      let syncConnFn=()=>{};
+      const syncConn=async()=>{
+        try{
+          const s=await chrome.storage?.session?.get(['youtrackLiveToken','youtrackExplicitConnection']);
+          const ok=Boolean(s&&s.youtrackExplicitConnection===true&&s.youtrackLiveToken);
+          connPill.classList.toggle('connected',ok);
+          connPill.title=ok?'Нажмите, чтобы обновить подключение к YouTrack':'Нажмите, чтобы подключиться к YouTrack';
+          if(!connPill.classList.contains('connecting')){
+            connPill.querySelector('.yt-conn-label').textContent=ok?'YouTrack подключён':'Подключить YouTrack';
+          }
+        }catch{}
+      };
+      syncConnFn=syncConn;
+      connPill._syncConn=syncConn;
+      connPill.addEventListener('click',async()=>{
+        const cap=document.getElementById('ytCaptureBtn');
+        const cdrBtn=document.getElementById('cdr-connect');
+        if(cap){cap.click();return;}
+        if(cdrBtn){cdrBtn.click();return;}
+        connPill.classList.add('connecting');
+        connPill.disabled=true;
+        connPill.querySelector('.yt-conn-label').textContent='Подключение…';
+        try{await chrome.runtime?.sendMessage({type:'ensure-youtrack-session'});}catch{}
+        connPill.classList.remove('connecting');
+        connPill.disabled=false;
+        syncConn();
+      });
+      syncConn();
+      try{chrome.storage?.onChanged?.addListener((changes,area)=>{if(area==='session'&&(changes.youtrackLiveToken||changes.youtrackExplicitConnection))syncConn();});}catch{}
+    }
+    const themeBtn=document.createElement('button');themeBtn.id='youtrack-theme-toggle';themeBtn.type='button';
+    const syncThemeBtn=()=>{const current=document.documentElement.dataset.theme==='light'?'light':'dark';themeBtn.innerHTML=themeIcon(current);themeBtn.title=current==='light'?'Переключить на тёмную тему':'Переключить на светлую тему';themeBtn.setAttribute('aria-label',themeBtn.title);};
+    syncThemeBtn();
+    themeBtn.addEventListener('click',()=>{applyTheme(document.documentElement.dataset.theme==='light'?'dark':'light');syncThemeBtn();});
+    actions.append(themeBtn);
     document.body.prepend(header);
-    if(fields||cdr){
+    if(cdr){
       const nav=document.createElement('nav');nav.className='reference-nav';nav.setAttribute('aria-label','Разделы YouTrack');
-      nav.innerHTML='<a href="youtrack.html">Отчёт</a><a href="youtrack-fields.html"'+(fields?' aria-current="page"':'')+'>Дополнительно · по полям</a><button type="button">Network и запросы</button>';
+      nav.innerHTML='<a href="youtrack.html">Отчёт</a><button type="button">Network и запросы</button>';
       nav.querySelector('button').dataset.youtrackView='network';header.after(nav);
-      const status=document.getElementById('connection-state');if(status)header.append(status);
-      if(fields)document.getElementById('tab-report').textContent='Настройка';
     }
     // Раздел «ЦДР» добавляется во все навигации (панель «Разделы»).
     const sharedNav=document.querySelector('.reference-nav');
     if(sharedNav&&!sharedNav.querySelector('[href="youtrack-cdr.html"]')){
       const link=document.createElement('a');link.href='youtrack-cdr.html';link.textContent='ЦДР';
       if(cdr)link.setAttribute('aria-current','page');
-      const anchor=sharedNav.querySelector('button');
+      const anchor=sharedNav.querySelector('button, [href="youtrack-network.html"]');
       if(anchor)anchor.before(link);else sharedNav.append(link);
     }
     document.body.classList.add('youtrack-shared-page');
     document.getElementById('reference-network-toggle')?.setAttribute('data-youtrack-view','network');
-    document.querySelectorAll('.reference-nav a').forEach(a=>{const file=a.getAttribute('href');if(file==='youtrack-cdr.html')return;a.dataset.youtrackView=file==='youtrack.html'?'report':file==='youtrack-fields.html'?'fields':'network';});
-    document.querySelectorAll('[data-youtrack-view="fields"]').forEach(a=>{a.removeAttribute('href');a.removeAttribute('data-youtrack-view');a.setAttribute('aria-disabled','true');a.setAttribute('tabindex','-1');a.title='Отчёт по полям временно недоступен';});
-    document.addEventListener('click',event=>{const control=event.target.closest('[data-youtrack-view]');if(!control)return;event.preventDefault();chrome.runtime.sendMessage({type:'open-youtrack-view',view:control.dataset.youtrackView});});
+    document.querySelectorAll('.reference-nav a').forEach(a=>{const file=a.getAttribute('href');if(file==='youtrack-cdr.html')return;a.dataset.youtrackView=file==='youtrack.html'?'report':'network';});
+    const viewFiles={report:'youtrack.html',network:'youtrack-network.html',cdr:'youtrack-cdr.html'};
+    const navigateSmooth=targetFile=>{
+      if(!targetFile||location.pathname.endsWith(targetFile))return;
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches){location.href=targetFile;return;}
+      document.body.classList.add('yt-page-leaving');
+      setTimeout(()=>{location.href=targetFile;},140);
+    };
+    document.addEventListener('click',event=>{
+      const cdrLink=event.target.closest('.reference-nav a[href="youtrack-cdr.html"]');
+      if(cdrLink){event.preventDefault();navigateSmooth('youtrack-cdr.html');return;}
+      const control=event.target.closest('[data-youtrack-view]');
+      if(!control)return;
+      event.preventDefault();
+      const target=viewFiles[control.dataset.youtrackView];
+      if(target)navigateSmooth(target);
+      else chrome.runtime.sendMessage({type:'open-youtrack-view',view:control.dataset.youtrackView});
+    });
     // Hide the fixed calendar on page/ancestor scrolling, but allow its own scrolling.
     const dismiss=()=>window.YouTrackReferenceCalendar?.close();
     document.addEventListener('scroll',e=>{if(!e.target?.closest?.('.yt-cal-popup'))dismiss();},{capture:true,passive:true});
@@ -44,6 +113,108 @@
       });
     });
     buildRail();
+    if(!network&&!cdr){
+      const mountSetupShell=()=>{
+        if(document.getElementById('ytSetupShell'))return true;
+        const stack=document.querySelector('.yt-main-stack');
+        const fetchPanel=document.getElementById('ytFetchPanel');
+        const presetsPanel=document.getElementById('ytPresetsPanel');
+        if(!stack||!fetchPanel||!presetsPanel)return false;
+        const shell=document.createElement('section');shell.className='yt-setup-shell';shell.id='ytSetupShell';
+        const bar=document.createElement('div');bar.className='yt-setup-summary-bar';
+        bar.innerHTML=
+          '<div class="yt-setup-summary-pills">' +
+            '<button type="button" class="yt-setup-pill" id="ytSummaryPreset">Пресет: <strong>Не выбран</strong></button>' +
+            '<button type="button" class="yt-setup-pill" id="ytSummaryProjects">Проекты: <strong>0 выбрано</strong></button>' +
+            '<button type="button" class="yt-setup-pill" id="ytSummaryPeriod">Период: <strong>—</strong></button>' +
+          '</div>' +
+          '<div class="yt-setup-summary-actions">' +
+            '<button type="button" id="ytQuickBuildBtn" class="yt-btn-primary">Построить отчёт</button>' +
+            '<button type="button" id="ytSetupCollapseBtn" class="yt-setup-collapse-btn" aria-expanded="true" aria-controls="ytSetupGrid" title="Свернуть или развернуть параметры">▲</button>' +
+          '</div>';
+        const grid=document.createElement('div');grid.className='yt-setup-grid';grid.id='ytSetupGrid';
+        grid.append(fetchPanel,presetsPanel);
+        shell.append(bar,grid);
+        stack.prepend(shell);
+
+        const setCollapsed=collapsed=>{
+          shell.classList.toggle('is-collapsed',collapsed);
+          const btn=document.getElementById('ytSetupCollapseBtn');
+          if(btn){
+            btn.setAttribute('aria-expanded',String(!collapsed));
+            btn.textContent=collapsed?'▼':'▲';
+            btn.title=collapsed?'Развернуть параметры':'Свернуть параметры';
+          }
+        };
+        document.getElementById('ytSetupCollapseBtn').addEventListener('click',()=>setCollapsed(!shell.classList.contains('is-collapsed')));
+        bar.querySelectorAll('.yt-setup-pill').forEach(p=>p.addEventListener('click',()=>{if(shell.classList.contains('is-collapsed'))setCollapsed(false);}));
+
+        const fetchBtn=document.getElementById('ytFetchBtn');
+        const applyBtn=document.getElementById('ytApplyPresetBtn');
+        const captureBtn=document.getElementById('ytCaptureBtn');
+        if(captureBtn){
+          captureBtn.hidden=true;
+          const pill=document.getElementById('yt-header-conn-pill');
+          if(pill){
+            const syncCap=()=>{
+              const busy=captureBtn.disabled;
+              pill.classList.toggle('connecting',busy);
+              pill.disabled=busy;
+              if(busy)pill.querySelector('.yt-conn-label').textContent='Подключение…';
+              else pill._syncConn?.();
+            };
+            new MutationObserver(syncCap).observe(captureBtn,{attributes:true,attributeFilter:['disabled']});
+          }
+        }
+        if(fetchBtn)fetchBtn.hidden=true;
+        if(applyBtn)applyBtn.hidden=true;
+
+        const quickBuildBtn=document.getElementById('ytQuickBuildBtn');
+        quickBuildBtn.addEventListener('click',()=>fetchBtn?.click());
+
+        const syncActions=()=>{
+          if(fetchBtn){
+            quickBuildBtn.disabled=fetchBtn.disabled;
+            quickBuildBtn.textContent=fetchBtn.disabled?'Загрузка…':'Построить отчёт';
+          }
+        };
+        syncActions();
+        const actObs=new MutationObserver(syncActions);
+        if(fetchBtn)actObs.observe(fetchBtn,{attributes:true,attributeFilter:['disabled']});
+
+        const syncSummary=()=>{
+          const presetEl=document.querySelector('#ytPresetList .yt-chip.selected');
+          const presetText=presetEl?presetEl.textContent.trim():'Не выбран';
+          document.querySelector('#ytSummaryPreset strong').textContent=presetText;
+          const projCount=document.querySelectorAll('#ytProjectList .yt-chip.selected').length;
+          document.querySelector('#ytSummaryProjects strong').textContent=`${projCount} выбрано`;
+          const from=(document.getElementById('ytDateFromBtn')?.textContent||'').trim();
+          const to=(document.getElementById('ytDateToBtn')?.textContent||'').trim();
+          document.querySelector('#ytSummaryPeriod strong').textContent=(from&&to)?`${from} – ${to}`:(from||to||'—');
+        };
+        syncSummary();
+        const mo=new MutationObserver(syncSummary);
+        for(const id of ['ytPresetList','ytProjectList','ytDateFromBtn','ytDateToBtn']){
+          const target=document.getElementById(id);
+          if(target)mo.observe(target,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['class']});
+        }
+
+        const tablePanel=document.getElementById('tablePanel');
+        if(tablePanel){
+          let wasVisible=tablePanel.style.display!=='none'&&!tablePanel.hidden;
+          new MutationObserver(()=>{
+            const nowVisible=tablePanel.style.display!=='none'&&!tablePanel.hidden;
+            if(!wasVisible&&nowVisible)setCollapsed(true);
+            wasVisible=nowVisible;
+          }).observe(tablePanel,{attributes:true,attributeFilter:['style','hidden']});
+        }
+        return true;
+      };
+      if(!mountSetupShell()){
+        const setupObs=new MutationObserver(()=>{if(mountSetupShell())setupObs.disconnect();});
+        setupObs.observe(document.body,{childList:true,subtree:true});
+      }
+    }
     observer.observe(document.body,{childList:true});
   });
 
@@ -55,7 +226,9 @@
     const rail=document.createElement('aside');rail.id='youtrack-rail';rail.setAttribute('aria-label','Разделы YouTrack');
     rail.innerHTML='<div class="rail-head"><span class="rail-title">Разделы</span><button type="button" class="rail-collapse" aria-label="Скрыть панель разделов" title="Скрыть панель разделов">\u2039</button></div>';
     nav.before(rail);rail.append(nav);
-    const open=document.createElement('button');open.type='button';open.id='youtrack-rail-open';open.setAttribute('aria-label','Показать панель разделов');open.title='Показать панель разделов';open.textContent='\u2261';document.body.append(open);
+    const open=document.createElement('button');open.type='button';open.id='youtrack-rail-open';open.setAttribute('aria-label','Показать панель разделов');open.title='Показать панель разделов';open.textContent='\u2261';
+    const brandWrap=document.querySelector('.youtrack-shared-header .brand-wrap');
+    if(brandWrap)brandWrap.prepend(open);else document.body.append(open);
     const KEY='youtrackRailHidden';
     const apply=hidden=>{
       document.body.classList.toggle('rail-hidden',hidden);
@@ -73,16 +246,9 @@
     document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!document.body.classList.contains('rail-hidden'))apply(true);});
     open.onclick=()=>{apply(false);rail.querySelector('.rail-collapse').focus({preventScroll:true});};
     // По умолчанию панель скрыта: показывается только по кнопке.
+    document.body.classList.add('rail-init');
     let hidden=true;try{hidden=localStorage.getItem(KEY)!=='0';}catch{}
     apply(hidden);
-  }
-  function startTour(){
-    if(document.getElementById('reference-onboarding'))return;
-    const steps=[['Подключение','Сессия берётся из штатного запроса YouTrack в двух случаях: вы открыли отчёт иконкой расширения на вкладке YouTrack или нажали «Обновить подключение». Простое открытие этой страницы токен не получает.','#ytCaptureBtn'],['Проекты и период','Выберите проекты и даты, затем нажмите «Загрузить». Этот шаг получает списания. Сам отчёт ещё не строится.','#ytFetchPanel'],['Команды и правила','Создайте пресет: загрузите свой teams.json и при необходимости config.json. teams.json задаёт команды, участников и ёмкости; config.json — правила расчёта. Личных данных в поставке нет.','#ytPresetsPanel'],['Построение и экспорт','Нажмите «Применить пресет и построить отчёт». В таблице можно раскрывать команды и детализацию показателей, выгружать сводку и детализацию в Excel. Network показывает запросы и статус получения токена.','#ytApplyPresetBtn']];
-    let index=0;const dialog=document.createElement('dialog');dialog.id='reference-onboarding';dialog.className='reference-tour';
-    dialog.innerHTML='<form method="dialog"><button class="tour-close" aria-label="Закрыть обучение">×</button></form><small></small><h2></h2><p></p><div class="tour-actions"><button type="button" data-back>Назад</button><button type="button" data-next>Далее</button></div>';
-    const paint=()=>{const [title,text,selector]=steps[index];dialog.querySelector('small').textContent=`Шаг ${index+1} из ${steps.length}`;dialog.querySelector('h2').textContent=title;dialog.querySelector('p').textContent=text;dialog.querySelector('[data-back]').disabled=index===0;dialog.querySelector('[data-next]').textContent=index===steps.length-1?'Понятно':'Далее';document.querySelector(selector)?.scrollIntoView({block:'center'});};
-    dialog.querySelector('[data-back]').onclick=()=>{index--;paint();};dialog.querySelector('[data-next]').onclick=()=>{if(index===steps.length-1)dialog.close();else{index++;paint();}};
-    dialog.addEventListener('close',()=>{dialog.remove();document.getElementById('reference-onboarding-start')?.focus();});document.body.append(dialog);paint();dialog.showModal();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>document.body.classList.remove('rail-init')));
   }
 })();

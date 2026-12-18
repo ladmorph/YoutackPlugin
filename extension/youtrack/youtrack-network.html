@@ -1,4 +1,34 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>YouTrack · Network</title><link rel="stylesheet" href="youtrack-reference.css"><link rel="stylesheet" href="youtrack-page-shell.css"></head><body>
-<nav class="reference-nav" aria-label="Разделы YouTrack"><a href="youtrack.html">Отчёт</a><a href="youtrack-fields.html">Дополнительно · по полям</a><a href="youtrack-network.html" aria-current="page">Network и запросы</a></nav>
-<section class="panel" id="reference-network"><div class="panel-header-row"><h2>Network и запросы</h2><button id="reference-network-clear" class="export-btn" type="button">Очистить</button></div><p>Запросы обоих отчётов за текущую сессию браузера. Последние 200 событий; без токенов, фильтров и содержимого задач.</p><div class="reference-table-scroll"><table><thead><tr><th>Время</th><th>Источник</th><th>Запрос</th><th>Порция</th><th>Результат</th></tr></thead><tbody id="reference-network-rows"></tbody></table></div></section>
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>YouTrack · Network</title><link rel="stylesheet" href="youtrack-reference.css"><link rel="stylesheet" href="youtrack-page-shell.css"><link rel="stylesheet" href="youtrack-theme.css"></head><body>
+<nav class="reference-nav" aria-label="Разделы YouTrack"><a href="youtrack.html">Отчёт</a><a href="youtrack-network.html" aria-current="page">Network и запросы</a></nav>
+<main class="yt-main-stack">
+  <section id="net-kpis" class="yt-kpi-grid" aria-label="Сводка запросов"></section>
+  <section class="panel" id="reference-network">
+    <div class="panel-header-row">
+      <div>
+        <h2>Network и запросы</h2>
+        <p class="hint" style="margin:0.25rem 0 0">Запросы обоих отчётов за текущую сессию браузера. Последние 200 событий; без токенов, фильтров и содержимого задач.</p>
+      </div>
+    </div>
+    <div class="net-toolbar">
+      <div class="net-filters" role="group" aria-label="Фильтр запросов">
+        <button type="button" class="net-filter-btn" data-net-filter="all" aria-pressed="true">Все <span class="net-filter-count" data-count="all">0</span></button>
+        <button type="button" class="net-filter-btn" data-net-filter="error" aria-pressed="false">Ошибки <span class="net-filter-count" data-count="error">0</span></button>
+        <button type="button" class="net-filter-btn" data-net-filter="report" aria-pressed="false">Отчёт <span class="net-filter-count" data-count="report">0</span></button>
+        <button type="button" class="net-filter-btn" data-net-filter="cdr" aria-pressed="false">ЦДР <span class="net-filter-count" data-count="cdr">0</span></button>
+        <button type="button" class="net-filter-btn" data-net-filter="token" aria-pressed="false">Токен <span class="net-filter-count" data-count="token">0</span></button>
+      </div>
+      <div class="net-actions">
+        <input id="net-search" class="net-search" type="search" placeholder="Фильтр по пути…" aria-label="Фильтр по пути">
+        <button id="net-copy" class="quiet" type="button">Копировать лог</button>
+        <button id="reference-network-clear" class="btn-danger" type="button">Очистить</button>
+      </div>
+    </div>
+    <div class="reference-table-scroll">
+      <table>
+        <thead><tr><th>Время</th><th>Источник</th><th>Метод и путь</th><th>Порция</th><th>Статус</th><th>Время ответа</th></tr></thead>
+        <tbody id="reference-network-rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
 <script src="youtrack-network-view.js"></script><script src="youtrack-page-shell.js"></script></body></html>

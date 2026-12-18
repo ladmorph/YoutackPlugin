@@ -7,52 +7,108 @@
 <link rel="stylesheet" href="youtrack-reference.css">
 <link rel="stylesheet" href="youtrack-page-shell.css">
 <link rel="stylesheet" href="youtrack-cdr.css">
+<link rel="stylesheet" href="youtrack-theme.css">
 </head>
 <body>
 <main class="cdr-main">
-  <section class="panel" aria-labelledby="cdr-title">
+  <section class="panel cdr-query-panel" aria-labelledby="cdr-title">
     <div class="panel-header-row">
-      <h2 id="cdr-title">ЦДР</h2>
-      <button id="cdr-connect" class="quiet" type="button">Обновить подключение</button>
+      <div>
+        <h2 id="cdr-title">ЦДР · Поиск по тегу</h2>
+        <p class="hint">Ищет задачи выбранных проектов, где когда-либо ставили тег, и группирует их по полю.</p>
+      </div>
+      <button id="cdr-connect" class="quiet" type="button" hidden>Обновить подключение</button>
     </div>
-    <p class="hint">Ищет в выбранных проектах все задачи, на которые когда-либо был добавлен тег, и считает их по значению выбранного поля. Одна задача учитывается один раз в каждой группе.</p>
-    <div class="cdr-grid">
-      <label>Тег<input id="cdr-tag" type="text" maxlength="100" autocomplete="off"></label>
-      <label>Поле для группировки<input id="cdr-field" type="text" maxlength="100" list="cdr-field-options" autocomplete="off"></label>
-      <label>События с даты (необязательно)<input id="cdr-from" type="date"></label>
+
+    <div class="cdr-query-row">
+      <label class="cdr-field">Тег
+        <input id="cdr-tag" type="text" maxlength="100" autocomplete="off" placeholder="например, Pasha">
+      </label>
+      <label class="cdr-field">Группировка
+        <input id="cdr-field" type="text" maxlength="100" list="cdr-field-options" autocomplete="off" placeholder="Разработчик">
+      </label>
+      <div class="cdr-field cdr-projects-field">
+        <span>Проекты</span>
+        <button id="cdr-projects-toggle" class="cdr-projects-toggle" type="button" aria-expanded="false" aria-controls="cdr-projects-popover">Проекты: 0 выбрано ▾</button>
+        <div id="cdr-projects-popover" class="cdr-projects-popover" hidden>
+          <div class="cdr-toolbar">
+            <input id="cdr-project-search" type="search" placeholder="Поиск проекта…" aria-label="Поиск проекта">
+          </div>
+          <div class="cdr-popover-actions">
+            <span id="cdr-selected-count" class="cdr-count-pill">Выбрано: 0</span>
+            <div class="cdr-popover-btns">
+              <button id="cdr-select-all" class="quiet" type="button">Все</button>
+              <button id="cdr-clear" class="quiet" type="button">Сбросить</button>
+              <button id="cdr-reload" class="quiet" type="button">Обновить</button>
+            </div>
+          </div>
+          <div id="cdr-projects" class="cdr-project-list"></div>
+        </div>
+      </div>
+      <div class="cdr-field">
+        <span>События с даты</span>
+        <button type="button" id="cdr-from-btn" class="yt-date-btn">Всё время</button>
+        <input id="cdr-from" type="date" hidden>
+      </div>
+      <div class="cdr-query-actions">
+        <button id="cdr-run" class="build-btn" type="button">Построить отчёт</button>
+        <button id="cdr-stop" class="quiet" type="button" disabled hidden>Остановить</button>
+      </div>
     </div>
+
+    <div class="cdr-query-subbar">
+      <div class="cdr-date-presets" role="group" aria-label="Быстрый выбор периода">
+        <button type="button" class="quiet cdr-preset-btn" data-days="30">30 дней</button>
+        <button type="button" class="quiet cdr-preset-btn" data-days="90">90 дней</button>
+        <button type="button" class="quiet cdr-preset-btn" data-days="year">С начала года</button>
+        <button type="button" class="quiet cdr-preset-btn" data-days="all">Всё время</button>
+      </div>
+      <div id="cdr-selected-chips" class="cdr-selected-chips" aria-label="Выбранные проекты"></div>
+    </div>
+
     <datalist id="cdr-field-options"></datalist>
-    <h3>Проекты</h3>
-    <div class="cdr-toolbar">
-      <input id="cdr-project-search" type="search" placeholder="Поиск проекта" aria-label="Поиск проекта">
-      <button id="cdr-select-all" class="quiet" type="button">Выбрать показанные</button>
-      <button id="cdr-clear" class="quiet" type="button">Сбросить</button>
-      <button id="cdr-reload" class="quiet" type="button">Обновить список</button>
-      <span id="cdr-selected-count" class="hint"></span>
-    </div>
-    <div id="cdr-projects" class="cdr-chips"></div>
-    <div class="cdr-actions">
-      <button id="cdr-run" class="build-btn" type="button">Построить</button>
-      <button id="cdr-stop" class="quiet" type="button" disabled>Остановить</button>
-    </div>
     <p id="cdr-status" class="status" role="status"></p>
     <p id="cdr-error" class="error" role="alert" hidden></p>
   </section>
-  <section id="cdr-result" class="panel" hidden aria-labelledby="cdr-result-title">
-    <div class="panel-header-row">
-      <h2 id="cdr-result-title"></h2>
-      <button id="cdr-export" class="export-btn" type="button">CSV</button>
+
+  <section id="cdr-result" hidden aria-labelledby="cdr-result-title">
+    <div id="cdr-kpis" class="cdr-kpi-grid"></div>
+    <div class="cdr-workspace">
+      <div class="panel cdr-master-card">
+        <div class="panel-header-row">
+          <h2 id="cdr-result-title"></h2>
+          <div class="cdr-master-actions">
+            <input id="cdr-result-search" type="search" placeholder="Поиск…" aria-label="Поиск в результатах">
+            <button id="cdr-export" class="export-btn" type="button">⬇ Экспорт CSV</button>
+          </div>
+        </div>
+        <div class="cdr-table-card">
+          <table class="cdr-table">
+            <thead><tr><th>#</th><th>Значение поля</th><th>Задач</th><th>Доля</th></tr></thead>
+            <tbody id="cdr-rows"></tbody>
+          </table>
+        </div>
+        <p id="cdr-total" class="hint" style="margin-top:0.75rem;margin-bottom:0"></p>
+      </div>
+
+      <aside id="cdr-inspector" class="panel cdr-inspector-card" aria-labelledby="cdr-inspector-title">
+        <div class="panel-header-row">
+          <div>
+            <h3 id="cdr-inspector-title">Выберите строку</h3>
+            <p class="hint cdr-inspector-sub">Задачи выбранной группы</p>
+          </div>
+        </div>
+        <div id="cdr-inspector-filters" class="cdr-inspector-filters"></div>
+        <div id="cdr-inspector-list" class="cdr-inspector-list">
+          <p class="hint">Нажмите на строку слева, чтобы увидеть список задач.</p>
+        </div>
+      </aside>
     </div>
-    <div class="reference-table-scroll">
-      <table class="cdr-table">
-        <thead><tr><th>#</th><th>Значение поля</th><th>Задач</th><th>Доля</th><th>Задачи</th></tr></thead>
-        <tbody id="cdr-rows"></tbody>
-      </table>
-    </div>
-    <p id="cdr-total" class="hint"></p>
   </section>
 </main>
 <script src="../feature-flags.js"></script>
+<script src="../../youtrack-host.js"></script>
+<script src="youtrack-config.js"></script>
 <script src="youtrack-reference-network.js"></script>
 <script src="youtrack-cdr.js"></script>
 <script src="youtrack-page-shell.js"></script>

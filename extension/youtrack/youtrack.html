@@ -3,8 +3,7 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Дашборд утилизации команд</title>
-<script src="youtrack-reference-plotly.min.js"></script>
-<script src="youtrack-reference-exceljs.min.js"></script>
+<script src="exceljs.min.js"></script>
 
 <style>
   * { box-sizing: border-box; }
@@ -188,17 +187,18 @@ table.breakdown th { background:#f4f5f7; color:#737577; } table.breakdown tfoot 
 @media (max-width:760px) { .controls-panel { padding:16px; } .controls-panel .period-bar { padding-top:14px; } }
 
 </style>
-<link rel="stylesheet" href="youtrack-reference.css"><link rel="stylesheet" href="youtrack-page-shell.css"></head>
+<link rel="stylesheet" href="youtrack-reference.css"><link rel="stylesheet" href="youtrack-page-shell.css"><link rel="stylesheet" href="youtrack-theme.css"></head>
 <body>
 <nav class="reference-nav" aria-label="Разделы YouTrack">
   <a href="youtrack.html" aria-current="page">Отчёт</a>
-  <a href="youtrack-fields.html">Дополнительно · по полям</a>
   <button id="reference-network-toggle" type="button" >Network и запросы</button>
 </nav>
 
 
 <header class="app-header"><h1>Дашборд утилизации команд</h1>
-<div class="subtitle">Загрузите выгрузку work items из YouTrack и файл со структурой команд, задайте период и бизнес-емкость, чтобы увидеть сводку и детализацию по сотрудникам.</div>
+<div class="subtitle">Загрузите выгрузку work items из YouTrack и файл со структурой команд, задайте период и бизнес-емкость, чтобы увидеть сводку и детализацию по сотрудникам.</div></header>
+
+<main class="yt-main-stack">
 
 <div class="panel" id="legacyUploadPanel" style="display:none">
   <div class="upload-grid">
@@ -274,20 +274,40 @@ table.breakdown th { background:#f4f5f7; color:#737577; } table.breakdown tfoot 
 
 </div>
 
+<div id="reportResultsShell" class="yt-results-shell" data-active-tab="table" hidden>
+  <section id="reportKpiStrip" class="yt-kpi-grid" aria-label="Сводные показатели"></section>
+  <div id="reportViewBar" class="yt-view-bar">
+    <div class="yt-view-tabs" role="tablist" aria-label="Представление отчёта">
+      <button type="button" role="tab" class="yt-view-tab" data-report-tab="table" aria-selected="true">Таблица</button>
+      <button type="button" role="tab" class="yt-view-tab" data-report-tab="chart" aria-selected="false">Графики</button>
+    </div>
+    <div class="yt-view-actions">
+      <input id="reportTableSearch" class="yt-view-search" type="search" placeholder="Поиск команды или сотрудника…" aria-label="Поиск по таблице">
+      <button class="export-btn" data-action="exportSummaryToExcel">⬇ Экспорт Excel</button>
+    </div>
+  </div>
+
 <div class="panel" id="tablePanel" style="display:none;">
   <div class="panel-header-row">
     <h3 style="margin-top:0;">Сводная таблица по командам</h3>
-    <button class="export-btn" data-action="exportSummaryToExcel">⬇ Экспорт в Excel</button>
+    <div class="yt-hours-legend" aria-label="Легенда распределения часов">
+      <span class="yt-hours-legend-item"><span class="yt-legend-dot seg-biz"></span>Бизнес</span>
+      <span class="yt-hours-legend-item"><span class="yt-legend-dot seg-tech"></span>Тех</span>
+      <span class="yt-hours-legend-item"><span class="yt-legend-dot seg-bug"></span>Баги</span>
+      <span class="yt-hours-legend-item"><span class="yt-legend-dot seg-other"></span>Иное</span>
+    </div>
   </div>
-  <div class="hint">Кликните по строке команды, чтобы посмотреть детализацию по сотрудникам. Кликните по любому числу в колонках "Бизнес", "Техн-кие", "Баги" или "Встречи/Иное" (подчёркнуто), чтобы увидеть полный список записей списания времени, из которых сложилась эта сумма. Кликните по проценту в столбце "Утилизация", чтобы увидеть, как именно он рассчитан. "Кол-во выпол. БЗ" — задачи с Тип: Фича и статусом READY FOR RELEASE, CLOSED или DONE. "В оценке" считается по закрытым бизнес-задачам с заполненной оценкой — показывается средний % и сколько из них превысили оценку (>100%); если над задачей работали несколько человек, их часы суммируются, все они видны в детализации.</div>
+  <details class="table-legend"><summary>Как считаются показатели и детализация</summary><p class="hint">Кликните по строке команды, чтобы посмотреть детализацию по сотрудникам. Кликните по любому числу в колонках "Бизнес", "Техн-кие", "Баги" или "Встречи/Иное" (подчёркнуто), чтобы увидеть полный список записей списания времени, из которых сложилась эта сумма. Кликните по проценту в столбце "Утилизация", чтобы увидеть, как именно он рассчитан. "Кол-во выпол. БЗ" — задачи с $Тип: Фича и статусом READY FOR RELEASE, CLOSED или DONE. "В оценке" считается по закрытым бизнес-задачам с заполненной оценкой — показывается средний % и сколько из них превысили оценку (>100%); если над задачей работали несколько человек, их часы суммируются, все они видны в детализации.</p></details>
   <div id="tableContainer"></div>
 </div>
 
 <div class="panel" id="chartPanel" style="display:none;">
   <h3 id="chartTitle" style="margin-top:0;">Утилизация бизнес-емкости по проектам</h3>
   <div class="hint">График показывает суммарную утилизацию бизнес-емкости по каждому проекту (сумма часов "Бизнес" всех команд проекта / сумма их бизнес-емкости) за выбранный период.</div>
-  <div id="projectChart" style="width:100%; height:420px;"></div>
+  <div id="projectChart" style="width:100%;"></div>
 </div>
+</div>
+</main>
 
 <div class="modal-overlay" id="breakdownModal" >
   <div class="modal-box">
@@ -301,9 +321,11 @@ table.breakdown th { background:#f4f5f7; color:#737577; } table.breakdown tfoot 
 </div>
 
 <script src="../feature-flags.js"></script>
+<script src="../../youtrack-host.js"></script>
+<script src="youtrack-config.js"></script>
 <script src="youtrack-reference-network.js"></script>
 <script src="youtrack-reference-design.js"></script>
 <script src="youtrack-reference.js"></script>
 
-<script src="youtrack-page-shell.js"></script><script src="youtrack-flow.js"></script><script src="youtrack-reference-sensor.js"></script><script src="youtrack-history.js"></script></body>
+<script src="youtrack-page-shell.js"></script><script src="youtrack-history.js"></script></body>
 </html>
